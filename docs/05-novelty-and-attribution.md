@@ -1,42 +1,52 @@
-# What is contributed, what is standard, and what remains unproven
+# What I contributed, and where I drew the line
 
-## Evaluation of the four “inventions” attributed by another AI
+I wanted this page because claiming too much would make the work harder to defend. I am interested in developing useful measurements, not pretending I invented established mathematics or another research group's code.
 
-| AI's claim | Defensible assessment | Safer attribution |
-|---|---|---|
-| Directed FAR is a wholly new metric invented here | **Unverified novelty.** The formula is a simple conditional overlap of two ranked sets. Similar conditional miss/discordance measures could exist across ML evaluation and auditing; a comprehensive priority search has not been completed. | “Defined and applied a directed quartile-disagreement statistic to genomic-model audit scores.” |
-| 25% independent-rank expectation invented here | **False as a priority claim.** This follows directly from elementary conditional probability and independence; its application is useful, but the theorem is not new. | “Made the independent-rank 25% baseline explicit to calibrate the disagreement statistic.” |
-| Loss versus generation partition proven universally | **Overclaim.** A single synthetic pilot showed ρ(ppl, mia)=0.975 and ρ(ppl, ext)=0.100, but a strong association is not identity. MIA may be computed from related loss features. Extraction differs by candidate pool and ranking mechanism. | “Observed exploratory clustering of loss-related signals and candidate-extraction scores in one synthetic SimpleDNALM pilot.” |
-| Exact permutation minimum with 5 models invented here | **False as a priority claim.** Five distinct objects have 5! = 120 permutations: ordinary combinatorics. For an untied perfect agreement statistic with symmetric tails, the smallest attainable conventional two-sided p-value under that permutation null is 2/120=0.0167. Tail definition and the statistic matter. | “Flagged discreteness and low resolution of five-model rank permutations as a design limitation.” |
+## My contribution
 
-The statement “most ML researchers would guess 6.25%” has no supporting evidence. **6.25% is the joint event probability, not the conditional probability.** Neither it nor the 25% conditional result makes the pilot's 24% rate proof of independence.
+I started with a concrete problem: a model-level privacy summary hides which individual sequences each test flags. I set up a directed comparison between the low-risk quartile of one score and the high-risk quartile of another, applied that comparison to the reported synthetic pilot, and documented its baseline and limitations.
 
-A more subtle issue: **24% disagreement under random ranks is expected to be around 25%**. One cannot use this observation alone to claim single-vector audits are unusually unreliable versus a null with no informative relationship. A 5% *tolerance threshold* must be described as a policy/design judgment, not a calibrated statistical-null threshold. Under an exact binomial test with n=25 and null p=0.05, observing six or more discordances is a small upper-tail probability; but selection of quartiles from the same 100 sequences and several vector comparisons requires careful dependence-aware inference and multiplicity control.
+I call the project-specific measurement a **directed false-assurance rate (FAR)**. The formula is a conditional overlap of ranked sets. I have **not** completed a comprehensive prior-art search showing that this formulation was never used elsewhere. My contribution is the privacy-auditing application, paired reporting, and research question, not the invention of conditional probability.
 
-## Creditable project contributions
+## Four claims I will not make
 
-1. A defensible **problem formulation** that asks whether privacy measurements agree on individual sequences, rather than only aggregating each model's worst metric.
-2. A **directed bottom-to-top quartile statistic** and baseline/uncertainty reporting protocol for cross-vector comparisons, offered as a project-specific operationalization rather than a priority claim.
-3. A **measured exploratory example** with 100 synthetic canaries and three score types that can guide a larger study.
-4. An **audit of experimental validity** including full disclosure of a changed screening rule, insufficient training, a candidate-ranking/exact-reconstruction distinction, and build failures.
-5. A **prospective multi-model study design**, which is not yet an executed result.
+| Tempting claim | What I can responsibly say |
+|---|---|
+| "I invented a completely new statistical law with FAR." | I defined and applied a directed quartile-disagreement measurement in this genomic-model auditing study. Its general mathematics is established. |
+| "I invented the 25% baseline." | I derived the correct conditional expectation for independent quartile rankings in my analysis. The underlying probability result is elementary. |
+| "I proved there are exactly two independent privacy mechanisms." | In one reported SimpleDNALM pilot, loss-related scores correlated strongly and candidate-extraction rankings much less strongly. I need broader experiments and verification before calling this a mechanism. |
+| "I discovered a new five-model permutation theorem." | I checked that five untied ranks yield 5! = 120 possible permutations, with a conventional two-sided perfect-agreement floor of 2/120. That is standard combinatorics, and I used it as a design warning. |
 
-## Essential prior-art credit
+The independent-ranking expectation matters because **24%** is close to **25%**. That makes this result compatible with random-rank overlap, not proof of independence. Likewise, my proposed **5% tolerance** is a possible operational requirement, not the mathematical independence baseline. I would need a carefully designed inferential test to make stronger claims.
 
-- **Nemecek, Li, Jiang, Vaidya and Ayday (2026)**: original GLM memorization study, models, multi-vector motivation and released implementation. Cite upstream directly; this project is a derivative research extension, not an independent reimplementation of their full framework.
-- **Carlini et al.**: exposure, canaries and likelihood-ratio attack literature.
-- **Spearman / Kendall / Wilson / exact permutation mathematics**: standard statistical tools, not inventions of this project.
-- **Conditional probability and combinatorics**: standard mathematics.
-- **The model architecture SimpleDNALM and synthetic genomics setup**: upstream attribution required.
+I also cannot fairly say that "most researchers would guess 6.25%". I have no survey or evidence for that statement. The 6.25% value is the *joint* probability and 25% is the corresponding *conditional* probability.
 
-No source here establishes who first proposed conditional cross-audit discrepancy in all fields. The use of the word **novel** should be limited to a carefully verified configuration or empirical contribution after broader literature screening.
+## What I think is genuinely mine in this research record
 
-## Suggested CV description
+1. **The question I chose.** I focused on disagreement at the same-sequence level, not only the maximum aggregate risk.
+2. **My way of reporting it.** I paired directed quartile overlap with rank correlation and uncertainty instead of reducing everything to one number.
+3. **My pilot interpretation.** I separated loss-related from candidate-ranking behavior as an observation worth testing, without treating a one-seed result as a universal discovery.
+4. **My account of the errors.** I documented the revised screening decision, limited training schedule, top-k scoring bug, identical selected checkpoints, and missing artifacts.
+5. **My next-stage design.** I described the checks required to repeat the experiment across architectures, biological datasets, and seeds.
 
-> **Developed a documented pilot framework for cross-vector privacy auditing of genomic language models, applying directed quartile-disagreement analysis, Spearman correlations and uncertainty checks to synthetic-canary memorization measurements while auditing reproduction and scoring limitations.**
+These are contributions to a research investigation. Some are methodological choices and some are documented preliminary observations. I keep those categories separate.
 
-Avoid “invented fundamental statistics,” “proved auditing redundancy,” “established clinical safety,” or “demonstrated five-model architecture causality.”
+## Work I relied on
 
-## Responsible release and attribution
+I used **Nemecek, Li, Jiang, Vaidya, and Ayday's** published genomic privacy framework and their [GLM-Memorization code](https://github.com/ANCP2021/GLM-Memorization) as the baseline. I did not invent their SimpleDNALM architecture, their general multi-vector evaluation, or the original attack implementations.
 
-A public Git commit creates a timestamped provenance record for the documentation but is **not** a patent filing, copyright registration, scientific proof of invention priority, or peer-review validation. Copyright in prose/code and priority for ideas are different concepts. Preserve upstream citations, the current limitations, and manuscript-free repository scope.
+I also relied on **Carlini and collaborators'** canary exposure and membership-inference literature. Spearman correlation, Kendall correlation, Wilson intervals, conditional probability, and exact permutations are established tools. I cite them as such.
+
+I do not yet know whether a directed overlap with this name, or a close equivalent, appeared earlier in a different field. I would search for related terms in cross-metric disagreement and diagnostic assurance before claiming first publication of the idea.
+
+## How I would describe this on a CV
+
+> I developed and documented a pilot framework for comparing genomic language-model privacy audits, using directed quartile-disagreement analysis, rank correlations, and uncertainty checks on reported synthetic-canary measurements.
+
+That sentence describes the work without claiming a completed five-model study or an independently verified model-training replication.
+
+## Why I released it this way
+
+I published this record because I wanted my reasoning, measurements, and failures to be inspectable. The Git history records the files I published at particular times. It does not establish exclusive ownership of a mathematical fact, prove I was first to use this idea, or replace peer review.
+
+I have included the [pilot manuscript](../paper/manuscript.pdf) and the [reproducibility notes](07-reproducibility.md). I would rather defend a narrow, well-sourced contribution than a sweeping originality claim I cannot prove.
