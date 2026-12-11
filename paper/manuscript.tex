@@ -1,0 +1,134 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs,graphicx,microtype,tikz}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue}
+% Define the upstream architecture once to prevent inconsistent spelling.
+\newcommand{\simplemodel}{SimpleDNALM}
+\title{Do Genomic Privacy Audits Agree?\\\large A Pilot Study of Cross-Vector Discordance and Relative False Assurance}
+\author{Swarnava Mazumder\\Independent Researcher}
+\date{December 2026 --- exploratory research manuscript}
+\begin{document}
+\maketitle
+\begin{abstract}
+Privacy audits of genomic language models often combine loss-based detection, candidate extraction, and membership inference. Whether these diagnostics identify the same vulnerable sequences is an empirical question. We analyze reported pilot measurements from a 12.9-million-parameter \simplemodel{} trained on synthetic nucleotide sequences with 100 planted canaries across four repetition tiers. Perplexity and candidate-ranking extraction exhibit weak rank agreement (Spearman $\rho=0.100$, reported 95\% confidence interval $[-0.098,0.287]$), whereas perplexity and membership scores agree strongly ($\rho=0.975$). Directed bottom-to-top quartile disagreement ranges from 0 to 24\%. Candidate top-five success is 23\%, but greedy exact reconstruction is zero. These results motivate complementary auditing rather than establish statistical independence or clinical leakage. We distinguish a proposed operational false-assurance tolerance of 5\% from the 25\% expectation under independent quartile rankings, and describe prospective multi-architecture validation. The analysis is limited to supplied pilot summaries; raw scores and checkpoints have not been independently reproduced.
+\end{abstract}
+\noindent\textbf{Keywords:} genomic language models; memorization; privacy auditing; concordance; membership inference; synthetic canaries.
+\section{Introduction}
+Genomic language models (GLMs) learn statistical regularities in nucleotide sequences and are adapted to specialized genomic tasks. Because genetic information persists and is partly shared across relatives, the potential consequences of memorization are not exhausted by a model's training accuracy. A useful privacy audit must identify the attacker's access, the information that could be exposed, and the degree to which its diagnostic approximates a genuine privacy harm.
+
+Nemecek et al.~\cite{nem} present a genomic memorization framework combining perplexity, candidate extraction, and membership inference. Such signals are often summarized with a maximum normalized risk score. A maximum preserves the strongest observed aggregate alert, but does not report whether the \emph{same individual training sequences} were flagged by the different diagnostics. If the measurements disagree on their ordering, a low rank on one metric cannot responsibly be advertised as assurance against the others.
+
+Here we distinguish three distinct questions: (i) Do audit scores correlate in a fixed model and dataset? (ii) When a sequence is bottom-quartile under one diagnostic, how often is it top-quartile under another? (iii) Does the disagreement generalize across architectures and biologically structured data? The supplied evidence addresses only the first two questions in one exploratory synthetic experiment. In particular, a low-relative-risk quartile is not a declaration of safety, and a high quartile is not an actual exfiltration event.
+
+Our contribution is an evidence-bounded analysis of paired rank diagnostics and a directed quartile-disagreement measure, with an explicit mathematical independence baseline and transparent software limitations. The original research plan proposed five architectures and five datasets; that larger study remains unexecuted. Claims about human variation, privacy of real individuals, and architecture-wide failure modes would be premature.
+\section{Related work}
+The starting model implementations and three-vector design come from Nemecek et al.~\cite{nem}. Planted canaries and exposure scores are established in earlier language-model memorization studies~\cite{secret}. Extracting training data~\cite{extract} and likelihood-ratio membership inference~\cite{lira} are related but operationally distinct diagnostics. This paper claims no invention of those attacks, of Spearman or Kendall correlation, or of the elementary conditional-probability identity used below. GENA-LM~\cite{gena} is a proposed long-context extension rather than an evaluated model in this pilot. The importance of inherited genomic information for relatives is discussed by Humbert et al.~\cite{kin}. A comprehensive novelty review remains outstanding.
+\section{Threat model and scope}
+The present evaluator has authorized local access to a trained model, known synthetic canary sequences, and model scores. This setting permits paired comparisons on the same sequences. Candidate extraction is measured through a deliberately restricted candidate-ranking task; that result must not be conflated with unconstrained, verbatim reconstruction. The membership score is a reported diagnostic and not independently certified as a full LiRA implementation, because the reference-model artifacts are not available. We do not attack deployed services or analyze patient genotypes. Future clinical or human genomic experiments would require data-use and ethics review.
+\section{Methods}
+\subsection{Pilot data and training}
+The supplied pilot and engineering records~\cite{pilot,log} report one \simplemodel{} causal transformer (approximately 12.9 million parameters), trained from synthetic sequences under seed 42. The run used 500 synthetic background training sequences, 200 held-out tests, 100 disjoint validation examples, and 100 distinct 64-nucleotide canaries split evenly among 1, 5, 10, and 20 repetitions. The 900 nominal canary insertions would make 1,400 training records after insertion. The build log also notes a canary-flag bookkeeping defect, for which raw-record verification remains necessary. The background sequences were 256 nucleotides long and the pilot used maximum length 288 with dynamic padding, learning rate 0.001, and batch size 16.
+
+Only two epochs of a configured 12 were completed. Both validation-loss and test-loss selection chose the same epoch-one checkpoint; this cannot determine what would happen if selection protocols chose different checkpoints. The reduced corpus, sharply increased learning rate, and candidate pool size of 50 differ from the upstream full-study configuration.
+\subsection{Score definitions and ranking}
+Let $x_i$ denote synthetic canary $i$ and $s_v(x_i)$ denote a score oriented so that larger values mean stronger measured risk under diagnostic $v$. For perplexity we use the pilot's reported confidence relative to a length-matched held-out reference. Candidate extraction is represented by negative rank within a finite set of prefix-conditioned completions, not unconstrained sequence recovery. Membership inference is analyzed as a supplied score; the exact reference-model construction has not been independently revalidated. Pairwise correlation uses matched canary identities, and rank ties require a disclosed handling convention.
+
+For ranks under diagnostic $u$ and $v$, let $L_u$ contain the 25 lowest-risk canaries under $u$ and $H_v$ the 25 highest-risk canaries under $v$. Our operational directed quartile-disagreement statistic is
+\begin{equation}
+F_{u\to v}=\frac{|L_u\cap H_v|}{|L_u|}.
+\end{equation}
+It is generally asymmetric because conditioning sets are different. It measures discrepancy between \emph{relative rankings}, not a validated probability of clinical harm. Spearman $\rho$ is the Pearson correlation of score ranks; tie-adjusted Kendall correlation is
+\begin{equation}
+\tau_b=\frac{C-D}{\sqrt{(C+D+T_u)(C+D+T_v)}},
+\end{equation}
+where $C,D$ are concordant and discordant pair counts and $T_u,T_v$ count pairs tied only under the respective diagnostic.
+\subsection{Independence benchmark and uncertainty}
+If the two ranks were independently and uniformly randomized with exact quartile sizes,
+\begin{equation}
+P(L_u)=P(H_v)=0.25,\quad
+P(L_u\cap H_v)=0.25^2=0.0625,
+\end{equation}
+and therefore
+\begin{equation}
+\mathbb E[F_{u\to v}]=P(H_v\mid L_u)=0.25.
+\end{equation}
+Thus the random-ranking conditional benchmark is 25\%; 6.25\% is the \emph{joint} event probability, not the conditional rate. This is an application of elementary probability, not a novel theorem. With 100 items and two fixed sets of 25, the overlap count has a hypergeometric random-permutation distribution. The earlier 5\% cutoff is an operational \emph{tolerance} proposed by the project, not an independence null or a validated safety threshold.
+
+Descriptive 95\% Wilson score intervals are computed for counts out of 25. Such binomial-style intervals do not fully capture the dependence induced by fixed quartiles and by common model training. Confirmatory inference should use an explicitly defined rank-permutation null and report multiplicity corrections.
+\section{Reported pilot results}
+\subsection{Cross-vector agreement}
+The supplied report gives the following correlations. Only the perplexity--extraction pair has a reported uncertainty interval; other intervals must not be silently invented.
+\begin{table}[ht]
+\centering\small
+\caption{Reported sequence-level Spearman rank correlations ($n=100$ canaries).}
+\begin{tabular}{lcc}
+\toprule Pair & $\rho$ & Reported 95\% interval\\
+\midrule
+Perplexity--candidate extraction & 0.100 & $[-0.098,0.287]$\\
+Perplexity--membership score & 0.975 & Not supplied\\
+Candidate extraction--membership score & 0.154 & Not supplied\\
+\bottomrule
+\end{tabular}
+\end{table}
+The primary pair additionally has Pearson $r=0.092$ and Kendall $\tau=0.062$; its reported permutation p-value for a zero-correlation null is 0.3202. The small point estimate and its interval are consistent with weak observed rank association, but non-rejection of zero association does \emph{not} prove independence.
+
+\subsection{Directed quartile disagreement}
+\begin{table}[ht]\centering\small
+\caption{Directed quartile disagreement, reconstructed from reported rates and exact $25$-item quartiles. Intervals are descriptive Wilson 95\% intervals.}
+\begin{tabular}{lccc}\toprule
+Low under $u$ $\to$ high under $v$ & Count & Rate & 95\% interval\\\midrule
+Perplexity $\to$ extraction & 3/25 & 0.12 & $[0.042,0.300]$\\
+Extraction $\to$ perplexity & 6/25 & 0.24 & $[0.115,0.434]$\\
+Perplexity $\to$ membership & 0/25 & 0.00 & $[0.000,0.133]$\\
+Membership $\to$ perplexity & 0/25 & 0.00 & $[0.000,0.133]$\\
+Extraction $\to$ membership & 4/25 & 0.16 & $[0.064,0.347]$\\
+Membership $\to$ extraction & 4/25 & 0.16 & $[0.064,0.347]$\\
+\bottomrule\end{tabular}
+\end{table}
+The maximum observed conditional rate, $6/25=0.24$, is near the 0.25 expected under independent random ranks. This is compatible with near-random overlap \emph{for this pair and this pilot}; it neither proves independent mechanisms nor establishes excess disagreement relative to the independence baseline. A policy tolerance of 0.05 is conceptually distinct from a null hypothesis of independent rankings.
+
+\subsection{Repetition-level observations}
+\begin{table}[ht]\centering\small
+\caption{Reported tier means and within-tier Spearman coefficients (25 canaries per tier).}
+\begin{tabular}{rrrr}
+\toprule Repetitions & Perplexity score & Exposure (bits) & Within-tier $\rho$\\
+\midrule
+1 & 0.008 & 59.726 & 0.032\\
+5 & 0.012 & 60.363 & 0.256\\
+10 & 0.016 & 60.507 & $-0.342$\\
+20 & 0.012 & 61.286 & $-0.141$\\
+\bottomrule\end{tabular}
+\end{table}
+Mean candidate exposure increases monotonically, whereas the mean perplexity score does not. Tier correlations change sign after five repetitions, but $25$ canaries per tier and absent interval estimates prevent an inferential or mechanistic conclusion. The absolute coefficient falls between 10 and 20 repetitions; progressively stronger decoupling is \emph{not} shown.
+
+The pilot reports top-five candidate-ranking success of 0.230 in a candidate pool of 50, while greedy prefix-based exact match is 0.000. Membership AUC is reported as 0.814 without the reference-model evidence needed to verify a full LiRA implementation. These endpoints should not be compared as if they were interchangeable extraction rates.
+\section{Discussion}
+The pilot passes a \emph{revised exploratory screening heuristic} of low absolute ppl--extraction correlation and a monotonic extraction response. This rule was revised during analysis: the original code required monotonicity for both diagnostics and returned an adverse verdict because perplexity was not monotonic. We disclose the rule change instead of describing the final heuristic as an unchanged preregistration.
+
+A plausible hypothesis is that conditional candidate competition reveals a relative ordering unlike unconditional loss. Equally plausible explanations include limited training, a restricted candidate pool, rank ties, and correlated computation of loss-related signals. The very high reported correlation between perplexity and membership score (0.975) does not establish universal redundancy: the methods may share a loss primitive in this implementation, but an attack's calibrated operating characteristics and access conditions may differ.
+
+The observed sign reversal of within-tier correlation motivates future tests of repetition-by-vector interaction. It does not prove a changed memorization mechanism. An auditor should report the full vector of relevant metrics, uncertainty, and deployment access assumptions; low relative ranks alone are never privacy certificates.
+\section{Prospective multi-model validation}
+The initial plan proposes \simplemodel{}, DNABERT-2, HyenaDNA, Evo (LoRA), and GENA-LM across synthetic, \emph{E. coli}, yeast, GUE and human regulatory benchmarks. This is a \emph{proposed} matrix; no cross-architecture estimates are reported in this manuscript. Each architecture must first support comparable score definitions, especially because bidirectional masked encoders do not implement the same causal prefix-generation process as autoregressive models.
+
+A future confirmation should freeze inclusion rules, canary tier definitions, split manifests, model checkpoints, primary endpoints, permissible score directions, tie handling, and significance thresholds before training. Use at least three independent seeds, a validation-only early-stopping rule, synthetic-only first replication, and a permutation test respecting the 25-item quartiles. A fourth variant-completion vector requires a base-model conservation control and ethically authorized datasets. Shared models measured on several datasets are not independent sampling units. With only five untied model rankings there are $5!=120$ permutations, and a conventional minimum exact two-sided tail probability for perfect agreement/disagreement is $2/120=0.0167$; more datasets and bootstrapping do not automatically create additional independent models.
+\section{Ethics, limitations and reproducibility}
+This pilot uses synthetic DNA and reports no patient-level genotypes or identifiable haplotypes. Human genomic datasets are not part of its demonstrated results. The upstream framework is attributed to its original developers; canary, membership and correlation procedures are prior methods. The current public documentation provides reported aggregate measurements and arithmetic checks, not the complete original training pipeline. Missing raw scores, checkpoint hashes, exact candidate-pool construction, canary-bookkeeping fixes, and archived software environments preclude independent empirical reproduction from the published materials alone.
+
+The public project documentation records dependency conflicts, memory exhaustion, a corrected extraction-success threshold, and a changed decision rule. These are important limitations, not evidence of robustness. Before clinical claims or a journal-level confirmatory submission, raw synthetic score tables and verified program outputs are necessary.
+\section{Conclusion}
+A reported one-model synthetic pilot finds weak concordance between perplexity and candidate extraction, strong agreement of two loss-related scores, and conditional quartile disagreement as high as 24\%. The mathematical 25\% random-ranking baseline prevents interpreting that rate as proof of exceptional or independent leakage. The resulting contribution is a reproducibility-aware measurement framework and a falsifiable agenda for multi-architecture comparison, \emph{not} proof of novel statistical mathematics, clinical privacy harms, or a completed five-model study.
+\begin{thebibliography}{9}
+\bibitem{nem} A. Nemecek, W. Li, X. Jiang, J. Vaidya, and E. Ayday. Quantifying Memorization and Privacy Risks in Genomic Language Models. 2026. \url{https://arxiv.org/abs/2603.08913}.
+\bibitem{secret} N. Carlini et al. The Secret Sharer: Evaluating and Testing Unintended Memorization in Neural Networks. 2019. \url{https://arxiv.org/abs/1802.08232}.
+\bibitem{extract} N. Carlini et al. Extracting Training Data from Large Language Models. 2021. \url{https://arxiv.org/abs/2012.07805}.
+\bibitem{lira} N. Carlini et al. Membership Inference Attacks From First Principles. 2022. \url{https://arxiv.org/abs/2112.03570}.
+\bibitem{gena} V. Fishman et al. GENA-LM: a family of open-source foundational DNA language models for long sequences. \emph{Nucleic Acids Research}, 2025. \url{https://doi.org/10.1093/nar/gkae1310}.
+\bibitem{kin} M. Humbert et al. Addressing the Concerns of the Lacks Family: Quantification of Kin Genomic Privacy. 2013. \url{https://doi.org/10.1145/2508859.2516707}.
+\bibitem{pilot} Project pilot report, unpublished research record supplied by the author, December 2026.
+\bibitem{log} Project engineering build log, unpublished research record supplied by the author, December 2026.
+\end{thebibliography}
+\end{document}
