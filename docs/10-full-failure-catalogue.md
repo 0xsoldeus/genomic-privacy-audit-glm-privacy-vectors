@@ -1,51 +1,51 @@
-# Full failure catalogue from the original build log
+# My complete build-failure notebook
 
-**Provenance:** this is a condensed extraction of the 33 numbered failures in the user-supplied `BUILD_LOG.md`, not a claim that these failures were reproduced here. The original log is not committed to this repository; exact stack traces should be checked against the privately retained source log before independently reproducing the pipeline.
+I compiled this longer record from the 33 numbered failures in the original `BUILD_LOG.md`. It helps me understand not just what failed, but which fixes changed the research itself. I have not rerun all 33 incidents in this GitHub repository, and I do not have the original execution scripts or complete stack traces committed here.
 
-| ID | Phase | Original observed problem | Cause / remedy recorded in source |
+| # | Where I was | What went wrong | How I dealt with it or what remains |
 |---:|---|---|---|
-| 1 | Environment | pip mirror unavailable; wheel resolution failed | default Aliyun mirror unreachable; override with official PyPI |
-| 2 | Environment | CUDA packages downloaded on CPU host | dependency resolver selected unwanted torch wheel; pin CPU torch first |
-| 3 | Environment | torch dependency/source-build fallback | incompatible typing-extensions/build metadata; preinstall compatible package |
-| 4 | Environment | `huggingface_hub.errors` missing | PEFT 0.13.2 / Hub 0.19.4 mismatch; Hub 0.23.5 |
-| 5 | Shell | process cleanup terminated invoking shell | overly broad `pkill` matched its own command; narrow process targeting |
-| 6 | Pilot | position embedding IndexError | appended tokens to padded full-length input; unpadded incremental encoding |
-| 7 | Pilot | too many indices for 1-D tensor | custom tokenizer returned 1-D; add batch dimension |
-| 8 | Pilot | empty bootstrap percentile IndexError | all valid resamples rejected; guard and report missing CI |
-| 9 | Pilot | extraction success incorrectly always 100% | allowed success top-k greater than candidate pool; constrain top-k |
-| 10 | Pilot | tokenizer-specific conditional scoring | token-position slicing invalid for BPE; redesign conditional likelihood (scope architecture) |
-| 11 | Compute | faithful protocol required approximately 9 hours | ~540 token positions/s and fixed padding; reduced pilot + dynamic padding |
-| 12 | Runtime | training killed during third epoch | ~2.3 GiB resident memory and concurrent LaTeX; serialize heavy tasks |
-| 13 | Runtime | checkpoint scorer killed | same tight memory budget; single heavy process |
-| 14 | Runtime | scorer appeared frozen at low CPU use | orphaned `pdflatex` processes consuming CPU; remove orphans |
-| 15 | LaTeX | `\tightlist` undefined | pandoc macro absent; define compatibility macro |
-| 16 | LaTeX | `\real{}` undefined | pandoc table-width macro absent; load calc / define macro |
-| 17 | LaTeX | extra alignment tab errors | wrong number of table columns; correct column specification |
-| 18 | LaTeX | BibTeX could not resolve citations | stale empty auxiliary files; clean and rebuild |
-| 19 | LaTeX | duplicate section numbering | source headings numbered manually and automatically; strip source prefixes |
-| 20 | LaTeX | wrong subsection nesting | inconsistent Markdown heading levels; normalize |
-| 21 | LaTeX | appendix label pointed to ambiguous section number | `\label` on starred section; change referencing strategy |
-| 22 | LaTeX | unbalanced math in caption | malformed concatenation of TeX delimiters; rewrite caption |
-| 23 | LaTeX | misplaced `\noalign` | insufficient row-ending backslashes; fix table generator |
-| 24 | LaTeX | malformed `\toppl` command | unsafe string concatenation; correct token boundary |
-| 25 | LaTeX | figure lost when splitting float blocks | paired arrays via `zip` misaligned; split by LaTeX labels |
-| 26 | LaTeX | backslashes interpreted as JS escapes | `\rho`, `\times` and control-character corruption; safe raw handling |
-| 27 | LaTeX | JS `not a function` parsing error | TeX backticks conflicted with template literal; placeholder approach |
-| 28 | Analysis | verdict incorrectly said disagreement unsupported | conjunctive monotonicity demanded of both vectors despite weak ρ; revise/report criteria transparently |
-| 29 | Analysis | two sensitivity rows misleadingly identical | validation and test methods chose same epoch-one checkpoint; cannot infer early-stopping effect |
-| 30 | Analysis | `KeyError: ext_vs_mia` | correlation/FAR key naming inconsistent; correct map |
-| 31 | Output | tier order 1×,10×,20×,5× | string lexical sort; sort tier numbers numerically |
-| 32 | Packaging | nested `sections/sections/` directories | non-idempotent copying; clean destination first |
-| 33 | Documentation | pandoc PDF template failures | absent packages/macros and column specification problems; custom template |
+| 1 | Environment | The configured pip mirror reset connections and failed to resolve wheels. | I switched from the unreachable mirror to official PyPI. |
+| 2 | Environment | A CPU-only machine started downloading CUDA dependencies. | I installed a pinned CPU PyTorch wheel before the remaining packages. |
+| 3 | Environment | A dependency fell back to an unsuccessful source build. | I adjusted package ordering and installed compatible typing extensions. |
+| 4 | Environment | PEFT raised `ModuleNotFoundError: huggingface_hub.errors`. | I upgraded Hugging Face Hub from 0.19.4 to 0.23.5 alongside PEFT 0.13.2. |
+| 5 | Shell | A broad cleanup command matched the shell that invoked it. | I switched to narrower process matching and inspected PIDs. |
+| 6 | Pilot | Token generation exceeded the position embedding limit. | I stopped appending after fully padded input and decoded from the unpadded prefix. |
+| 7 | Pilot | My custom tokenizer gave a 1D tensor where slicing expected 2D. | I added the missing batch dimension. |
+| 8 | Pilot | Every bootstrap resample in a small test could be constant. | I guarded the empty valid-correlation set rather than computing a fake interval. |
+| 9 | Pilot | The extraction top-k check was always true because the threshold exceeded the candidate count. | I constrained k and separated candidate-ranking success from exact sequence generation. |
+| 10 | Pilot | The prefix-conditioning code assumed token positions that did not transfer cleanly to BPE. | I revised causal conditional scoring. I still need a valid design for masked encoders. |
+| 11 | Compute | My first faithful training estimate was about nine hours on CPU. | I reduced the pilot cohort and length and used dynamic padding, with the loss of upstream comparability disclosed. |
+| 12 | Runtime | Training exhausted memory during the third epoch. | I serialized CPU-heavy jobs. Two epochs had completed; the saved selection was epoch one. |
+| 13 | Runtime | Running a scorer alongside training also exhausted memory. | I stopped parallel scoring on the 3 GiB machine. |
+| 14 | Runtime | Scoring appeared stalled while orphaned `pdflatex` processes held CPU time. | I inspected and cleared those processes. |
+| 15 | LaTeX | Pandoc output used an undefined `\tightlist`. | I added a compatibility macro. |
+| 16 | LaTeX | Pandoc output used an undefined `\real{}`. | I added the required calculation macro or package definition. |
+| 17 | LaTeX | My generated table declared too few or mismatched columns. | I corrected the alignment specification. |
+| 18 | LaTeX | Citations did not resolve after a stale BibTeX build. | I deleted temporary files and rebuilt in the proper sequence. |
+| 19 | LaTeX | Sections had both manual and automatic numbers. | I stripped manual prefixes. |
+| 20 | LaTeX | A heading conversion led to incorrect nested numbering. | I normalized Markdown levels. |
+| 21 | LaTeX | A label on a starred appendix section pointed to the wrong location. | I changed the reference handling. |
+| 22 | LaTeX | A figure caption contained unbalanced math delimiters. | I rebuilt the caption. |
+| 23 | LaTeX | A generated table hit `Misplaced \noalign`. | I repaired row terminators. |
+| 24 | LaTeX | String concatenation produced the accidental command `\toppl`. | I corrected the spacing and token boundary. |
+| 25 | LaTeX | A float disappeared when I paired arrays during figure splitting. | I matched floats using their labels. |
+| 26 | LaTeX | JavaScript escaping consumed backslashes in `\rho` and `\times`. | I protected LaTeX strings and scanned generated output for control characters. |
+| 27 | LaTeX | Backticks in TeX text terminated a JavaScript template literal. | I used temporary placeholders for quotations. |
+| 28 | Analysis | My screening verdict required both scores to increase monotonically and contradicted the low observed correlation. | I revised the screening heuristic and disclosed that the rule changed during analysis. |
+| 29 | Analysis | Two early-stopping results looked like a meaningful comparison. | I recorded that both methods chose exactly the same epoch-one checkpoint. |
+| 30 | Analysis | A metric lookup raised `KeyError: ext_vs_mia`. | I normalized the key names. |
+| 31 | Output | The repetition tiers appeared in lexical order, such as 1x, 10x, 20x, 5x. | I sorted by numerical repetition count. |
+| 32 | Packaging | Repeated packaging produced nested `sections/sections/` folders. | I cleared the output destination before copying. |
+| 33 | Documentation | Pandoc PDF creation failed under template, geometry, and column conventions. | I built with a compatible custom template. |
 
-## Cross-cutting lessons
+## The problems I care about most
 
-**Correct computation is not enough.** Failures 9 and 28 gave plausible-looking yet objectively wrong *scientific* answers. A successful run therefore requires semantic checks on scoring definitions, denominators, upper/lower rank orientation, and decision rules, not only import/unit tests.
+**A running program can still give me the wrong scientific answer.** Errors 9 and 28 were more serious than a typical crash because their outputs looked like conclusions. I now want tests for the meaning of every ranking direction, threshold, numerator, denominator, and decision rule, not just tests that the code imports and executes.
 
-**A successful pipeline does not imply reproducible science.** The original scripts, synthetic sample identifiers, score vectors, training checkpoints, random seeds and full environment lockfile are not in this repository. The arithmetic checker verifies aggregate mathematics only.
+**I need the original data to claim reproduction.** This public repository does not yet contain my raw synthetic canary identifiers, score vectors, model weights, checkpoint hashes, or full environment lockfile. The arithmetic checker verifies the integer summary calculations; it does not rerun training or recompute the original correlations.
 
-**Do not conceal protocol deviations.** The pilot changed learning rate, sample size, candidate count, training duration and scoring implementation. All should remain visible in any public results discussion.
+**I changed the protocol under resource constraints.** I used a smaller dataset, a different learning rate, fewer epochs, and a smaller extraction candidate set. I must keep those departures visible instead of presenting the run as a direct full-scale replication.
 
-**Do not assume prior-work defects are established.** The insertion-index bookkeeping finding was reported from a local inspection of upstream code; a fixed, isolated regression test against an immutable upstream revision is still needed before calling it a confirmed upstream bug.
+**I do not consider the upstream canary insertion issue closed.** My log reports shifting insertion indices and inconsistent flag metadata. Before calling it an upstream software bug, I want a regression test using a fixed upstream commit.
 
-See [engineering postmortem](04-engineering-postmortem.md) and [pilot measurement ledger](03-pilot-and-measurements.md).
+For the broader account of what I tried and learned, see [my engineering postmortem](04-engineering-postmortem.md). For the recorded metrics, see [my pilot ledger](03-pilot-and-measurements.md).
