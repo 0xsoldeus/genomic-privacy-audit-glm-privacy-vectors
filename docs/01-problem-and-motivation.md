@@ -1,39 +1,46 @@
-# 01 — Problem, motivation and scope
+# Why I started comparing privacy audits
 
-**Author:** Swarnava Mazumder, Independent Researcher. **Status:** documented exploratory pilot, 11 December 2026.
+**Swarnava Mazumder, Independent Researcher**  
+**Research stage:** Exploratory pilot, December 2026
 
-## The actual problem
+## The problem that bothered me
 
-Models trained or fine-tuned on genomic material may encode details of the training set. A model can be evaluated with distinct privacy tests: loss/perplexity differences, deliberate canary sequence ranking or recovery, and inference of membership in the training data. A result from one test is not automatically a privacy guarantee under another access pattern.
+Most discussions of privacy risks in genomic language models tell me whether a model is vulnerable under one or more tests. That is useful, but I wanted to know something more specific: **are those tests worried about the same training sequences?**
 
-The reference work by Nemecek et al. measures multiple memorization indicators for genomic language models and summarizes them with a worst-case aggregate. A maximum is useful for flagging any high measured signal, but cannot identify whether individual training sequences are consistently ranked as risky by every vector. In particular, averaging or taking maxima across the entire configuration loses the information about *which individual sequences* are vulnerable in different ways.
+A genomic language model may memorize details from fine-tuning data. I can probe this using loss or perplexity, a candidate-extraction ranking, or membership inference. But a low-risk score under one probe is not an assurance that another probe will also give the same sequence a low-risk ranking.
 
-## What motivated this project
+Nemecek et al. published a multi-vector framework for genomic language models. I used their paper and released code as my starting point. Their work motivates reporting several measurements and taking their worst aggregate value. I wanted to look underneath that aggregate, at the sequences themselves.
 
-The motivating concern is epistemic, not simply that one metric outperforms another: **does an audit provide unwarranted reassurance because it tests the wrong surface?** Genome-derived information can be persistent and may implicate relatives, so a false sense of confidence merits investigation, while the present synthetic experiment does not demonstrate any human privacy breach.
+An overall maximum tells me that at least one vector reports high measured risk. It does not tell me whether the high-risk sequences overlap, or whether a sequence that looks unremarkable under one test is near the top under another.
 
-The research aim was to make per-sequence comparison testable before investing resources in an expensive multi-architecture study. The experiment was intentionally a cheap screening pilot, not a comprehensive model evaluation. The project reused existing attack/model infrastructure and added per-sequence measurement, paired vector comparison, and an engineering/audit log.
+## My motivation
 
-## Research questions
+Genomic information caught my attention because it is persistent and because genetic relationships extend beyond one person. That gives a privacy audit unusually high stakes. It also makes me skeptical of comfortable conclusions based on a single score.
 
-1. How often does a sequence scored in the lowest-risk quartile by method u fall in the highest-risk quartile by method v?
-2. Do per-sequence scores share rank information (Spearman correlation), and do they form distinguishable diagnostic families?
-3. Does an increasing canary repetition count consistently change each diagnostic?
-4. Can these observations survive different seeds, architectures, datasets and sound checkpoint selection?
-5. Can a short pilot motivate a full audit without making unverified clinical safety claims?
+I am not claiming that my pilot exposes a patient's genome. It used synthetic DNA. The question I wanted to answer first was much narrower: **can I measure disagreement between established privacy indicators on the exact same synthetic sequences?**
 
-## What was solved and what was not
+I decided to test that cheaply before committing to an expensive study across several architectures. I worked with the existing model and attack framework, then focused on the per-sequence comparison and how to interpret it.
 
-**Solved at a design level:** a clearly defined directed top/bottom-quartile overlap statistic, its random-ranking null expectation, a report layout for ordered vector pairs, and a plan to pair it with correlations and intervals.
+## Questions I wrote down
 
-**Observed in the supplied pilot report:** weak rank correlation between perplexity and candidate-extraction scores on 100 synthetic canaries, stronger association between perplexity and the reported membership signal, and asymmetric quartile overlap rates.
+1. If I put a sequence in the lowest-risk quartile under score A, how often is it in the highest-risk quartile under score B?
+2. Are perplexity, membership-related scores, and candidate extraction giving me mostly the same ordering?
+3. What happens to those relationships when I repeat a canary more often?
+4. Would the relationship survive a different model, random seed, biological dataset, or checkpoint?
+5. What evidence would I need before making a statement about real genomic privacy?
 
-**Not solved:** demonstrating statistical independence, identifying causal biological mechanisms, proving a new privacy attack, validating clinical variant leakage, training all five proposed models, or conclusively proving that an audit can certify privacy.
+## What I can answer so far
 
-## Why the direction matters
+**I have defined the comparison.** I use a directed bottom-to-top quartile overlap and keep the direction visible. It does not require me to pretend that different audit scores have the same numeric scale.
 
-The novelty *candidate* is the framing and application: assessing the failure of cross-metric reassurance using per-sequence directed overlaps, not inventing conditional probability. The framing may be useful in other domains where several detector scores are reported without paired-instance disagreement. That transfer remains a proposed use, not an experimentally established result.
+**I have a reported pilot outcome.** The archived pilot reports low rank correlation between perplexity and candidate extraction on 100 synthetic canaries. It also reports a much stronger correlation between perplexity and the membership-related score. I can check the arithmetic from the published aggregate counts, but the raw score table and checkpoints are still missing from this repo.
 
-## Literature and credit
+**I have not answered the bigger question yet.** I cannot infer statistical independence, a biological leakage mechanism, clinical risk, or a general rule for all model architectures from one seed and one synthetic dataset.
 
-Refer to [08 — References](08-references.md) and [05 — Novelty and attribution](05-novelty-and-attribution.md). This research grows out of Nemecek et al.'s GLM privacy evaluation and established canary/membership-inference literature. It must never imply that borrowed model architecture or attack code was independently invented.
+## Why I think it is worth pursuing
+
+The original idea was not to invent conditional probability or another way of calculating correlation. I wanted an audit to be able to say, in concrete terms, when its own low-risk ranking is contradicted by another test.
+
+I think the most interesting result may eventually be about *where* tests disagree, rather than simply *which test has the highest model-level score*. That is a research hypothesis I still need to test properly, not a conclusion I am asking readers to accept in advance.
+
+I document the arithmetic in [my calculation notes](02-mathematics.md), the actual pilot setup in [my measurement ledger](03-pilot-and-measurements.md), and the earlier work I used in [my references](08-references.md).
