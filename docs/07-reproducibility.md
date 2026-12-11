@@ -11,7 +11,7 @@ The documentation was constructed from the user's supplied:
 - `pilot_far_matrix.webp` and `pilot_scatter_ppl_vs_ext.webp` — supplied figures.
 - The earlier T1–T10 research brief, source ledger, statistical analysis plan and prompt briefs.
 
-**The files above are provenance sources reviewed for this documentation. They are not all committed here**, and there is no automatic public mirror of the attachments. This repository deliberately excludes PDF manuscripts. In particular, the available ZIP of the revised short paper only contains `paper.tex` and two figures, not the Python pipeline, full score table, or trained checkpoints.
+**The files above are provenance sources reviewed for this documentation. They are not all committed here**, and there is no automatic public mirror of the attachments. This repository includes the exploratory pilot manuscript at `paper/manuscript.pdf` along with the reproducible LaTeX source at `paper/manuscript.tex`. It does not contain the unfinished 5×5 full-matrix paper. In particular, the available ZIP of the revised short paper only contains `paper.tex` and two figures, not the Python pipeline, full score table, or trained checkpoints.
 
 ## What is genuinely recomputable from the published summary
 
@@ -54,4 +54,4 @@ To check a future pipeline, compare raw-derived metrics to the summary ledger (w
 
 ## Repository PDF policy
 
-The manuscript PDF is intentionally not uploaded. Source paper attachments are mentioned for provenance only. The documentation and arithmetic verification can be public without publishing the paper.
+The exploratory pilot manuscript PDF is published at `paper/manuscript.pdf`, with its LaTeX source at `paper/manuscript.tex`. The publicly readable paper does **not** supply missing raw scores or checkpoints and does **not** imply completion of the 5×5 matrix. A GitHub Actions workflow compiles and checks the manuscript.
