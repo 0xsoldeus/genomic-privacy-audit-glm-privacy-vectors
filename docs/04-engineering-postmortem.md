@@ -1,74 +1,85 @@
-# Engineering history, failures, fixes and limitations
+# What went wrong while I built the pilot
 
-**Source of record:** user-supplied `BUILD_LOG.md` (~959 lines), supported by `PILOT_REPORT.md`. This document is a structured engineering account rather than a claim that the author's current GitHub repo contains the original executable pilot. The source pilot scripts, checkpoint files, and raw observations were not supplied in this repository.
+I kept the engineering record because several mistakes changed the scientific interpretation, not just whether the code ran. These notes are based on the original `BUILD_LOG.md` and `PILOT_REPORT.md` from the research process. I still need the original scripts, raw scores and checkpoints to independently rerun the entire pipeline from this public repository.
 
-## 1. Hardware reconnaissance
+## The computer I was working with
 
-The reported original workspace used **2 CPU cores, 3 GiB RAM, no GPU**, Python 3.11.2, network-mounted storage, and TeX Live. This is an extreme compute constraint for GLM training. The SimpleDNALM run consumed **about 2.3 GiB RSS**. EVO 7B and full multi-seed LiRA reference-model training could not be performed in that environment.
+My reported workspace had **2 CPU cores, 3 GiB of RAM, no GPU**, Python 3.11.2, a network-mounted filesystem and TeX Live. SimpleDNALM training occupied about **2.3 GiB of resident memory**. I could not realistically train Evo 7B or multiple full reference models for LiRA in that environment.
 
-The work was deliberately divided into research planning, manuscript building, a small execution pilot, checkpoint scoring, and packaging. Importantly, the eventual pilot covered **one model × one synthetic dataset × one seed**, not the planned full study.
+I split the work into reading the original paper, assembling the manuscript, building a small pilot, scoring saved checkpoints and packaging the results. I only completed **one architecture, one synthetic dataset and one random seed**.
 
-## 2. Dependency and environment failures
+## Installing the ML stack
 
-| Incident | Visible symptom | Root cause from log | Corrective action |
-|---|---|---|---|
-| Broken configured pip index | failed to resolve wheels | environment pointed to an unreachable package mirror | explicitly use official PyPI |
-| PyTorch CUDA packages attempted on CPU machine | large CUDA downloads | dependency solver selected unsuitable build | install pinned CPU PyTorch first |
-| Wheel/build dependency fallback | build frontend errors | incompatible package metadata/dependency ordering | install compatible typing extensions before the remaining stack |
-| `peft` / Hugging Face Hub mismatch | `ModuleNotFoundError: huggingface_hub.errors` | PEFT 0.13.2 incompatible with older Hub 0.19.4 | upgrade Hub to 0.23.5 |
-| process cleanup interrupted its own shell | command exited unexpectedly | broad `pkill` expression matched the caller | inspect PIDs; narrow matching |
+| What happened | What I found in the build log | How I addressed it |
+|---|---|---|
+| pip could not download wheels | The environment's default Aliyun mirror was unreachable. | I switched to official PyPI. |
+| CUDA packages appeared on a CPU machine | The dependency resolver selected an unsuitable PyTorch installation route. | I installed a pinned CPU build first. |
+| A dependency fell back to a source build | The install sequence and typing extensions were incompatible. | I installed compatible `typing_extensions` before the remaining stack. |
+| PEFT failed to import | `ModuleNotFoundError: huggingface_hub.errors` appeared with PEFT 0.13.2 and Hub 0.19.4. | I moved Hub to 0.23.5. |
+| A cleanup command killed its own shell | An overly broad `pkill` matched the invoking process. | I narrowed process matching and inspected PIDs before stopping jobs. |
 
-These illustrate why version-pinning and a clean environment report are prerequisites to a reproducible experiment. The successful library import was an environment smoke test, **not** proof that the scientific pipeline was correct.
+Getting imports to work was only my first checkpoint. It did not establish that the privacy metrics were being computed correctly.
 
-## 3. Measurement implementation errors and resolutions
+## Errors that could have changed the results
 
-1. **Position-embedding overflow.** Greedy decoding appended generated tokens after a maximum-length padded input. `position_embedding` was indexed beyond 288. Remedy: tokenize the real prefix without padding and only then incrementally decode within the context limit.
-2. **Tokenizer tensor dimensionality.** The custom nucleotide tokenizer returned a one-dimensional tensor where the Hugging Face code path returned two dimensions. Remedy: normalize tensor rank before slicing.
-3. **Bootstrap on a tiny sample.** Every bootstrap resample could have zero variance, leaving no valid correlations and causing an empty percentile calculation. Remedy: return an explicitly missing interval and disclose unstable inference.
-4. **Trivial extraction success.** Early code declared `prefix_rank <= 100` successful with only 50 candidates, making all canaries succeed by definition. Remedy: use a valid threshold below candidate pool size and distinguish top-k ranking from true sequence reconstruction.
-5. **Tokenizer-specific conditioning.** Initial position-based prefix masking failed for BPE tokenization. Proposed remedy: compare full-sequence and prefix log-probabilities for autoregressive likelihoods, while **not** assuming that equation has the same semantics for bidirectional masked encoders.
-6. **Length mismatch.** The original score contrasted 64-nt canaries against 256-nt held-out sequences. A separate length-matched 64-nt reference was introduced; maintain both metrics and label which was used.
-7. **Upstream canary flag bookkeeping.** The log reports 900 inserted instances, but 609 were correctly flagged and 84 of 100 unique identifiers appeared in flagged metadata, owing to insertion indices shifting as additional items were inserted. This requires a regression test and fixed metadata mapping before a large replication. The log argues text-based per-canary pilot scoring remained stable; that claim has **not** been reverified from the missing raw run.
-8. **Top-k vs greedy extraction.** Reported 0.23 success means top-five ranking within 50 synthetic candidates; greedy exact-match success was 0.00. These cannot be conflated.
+### I overflowed the position embeddings
 
-## 4. Actual compute and memory budget
+My original decoding loop appended generated tokens after a fully padded input, exceeding the model's positional limit of 288. I changed the process to start from the actual, unpadded prefix and decode only while within the model context. I also had to handle the custom tokenizer returning a one-dimensional tensor where other code expected a batch dimension.
 
-The log recorded one training epoch of **88 batches × 16 sequences × 288 token positions ≈ 405,504 token positions** in about **751 seconds**. That gives approximately **540 token positions per second** (a descriptive ratio, not a hardware benchmark).
+### A tiny bootstrap sample sometimes broke the interval calculation
 
-Reported rough planning estimates:
-- Published-style cohort/512 max length: around nine hours for 12 epochs.
-- Reduced cohort and 288 maximum length: around 1.9 hours for 12 epochs.
-- Dynamic batch padding: reduced useless padding, but exact speed benefits vary by batch composition.
+Some resamples had no usable variance, so an empty set of valid correlations reached the percentile calculation. I added a guard so the script reports a missing or unstable interval rather than inventing one.
 
-An interrupted training run reached partway through epoch 3 but died during concurrent compilation; **two epochs had completed**, and the two persisted best checkpoints both represented **epoch 1**.
+### I discovered a meaningless extraction-success condition
 
-### OOM and contention
+One early check called a canary successful if its rank was at most 100 even though the candidate pool contained only 50 entries. That condition could never distinguish success from failure. I replaced it with a valid top-k threshold and kept **candidate ranking** separate from **greedy exact recovery**.
 
-Running a scorer or `pdflatex` concurrently with the ~2.3 GiB training job exhausted a 3 GiB machine; training was killed with no Python traceback. Later, stale `pdflatex` processes occupied CPU resources, making scoring appear hung. The response was to run only one heavy job at a time, inspect resident memory and orphan processes, and checkpoint independently of process lifetime.
+My reported top-five-of-fifty success is **0.23**, whereas greedy exact-match recovery is **0.00**. I do not call the former successful verbatim extraction.
 
-The log states scoring took about 13 minutes for each checkpoint-selection label. Since both selected epoch 1, repeating scoring did **not** evaluate distinct trained models.
+### Prefix scoring depends on model architecture
 
-## 5. Faulty decision logic: a scientific, not merely software, failure
+Position-based token slicing was not sound for every tokenizer, especially BPE. I adjusted the intended conditioning for autoregressive likelihoods, but I have not shown that causal prefix completion and bidirectional masked-token reconstruction are interchangeable. That comparability issue is still open for the larger study.
 
-The first programmatic verdict required both perplexity *and* extraction means to increase strictly with repetition. Perplexity means were **0.008, 0.012, 0.016, 0.012**, so that conjunction returned false and generated a misleading statement that vectors moved together despite observed `rho=0.100`.
+### I needed to fix the reference-sequence length
 
-The code was revised to use the main weak-concordance gate and a monotonic extraction response, with a separate perplexity caveat. The screening rule **was revised during analysis**. It should **not** be described as strictly preregistered, immutable, or an unmodified original rule. The correlation threshold `|rho| < 0.8` is a coarse pilot screening heuristic, not a statistically significant test of independence.
+At first I compared short 64-nt canaries with 256-nt held-out examples. I introduced a length-matched reference and made a point of distinguishing it from the original unequal-length calculation.
 
-The early-stopping comparison also initially implied a null sensitivity effect. In fact, both rules chose the **same epoch-1 checkpoint**; the contrast was **not identified**.
+### I flagged a canary bookkeeping problem
 
-## 6. LaTeX and reporting failures
+The original log reports **900 nominal canary insertions**, but only **609 flagged instances** and **84 of 100 canary identifiers** appeared in the flagged metadata. Repeated insertion apparently shifted saved indices. The log argues that sequence-string-based scoring was unaffected, but I will not call that independently confirmed until I examine the original records and test the upstream revision.
 
-The log documents problems with missing pandoc macros (`tightlist`, `real`), table alignment, stale BibTeX auxiliary files, duplicated section numbering, inconsistent heading depth, malformed TeX escape sequences (backslashes consumed by JavaScript strings), misplaced alignment commands, floated figures split incorrectly, and nested output directories.
+## Why I had to cut down the training run
 
-Corrections included isolated test conversion, safer string-escaping conventions, normalized section levels, bibliography rebuilds, figure-label checks, idempotent packaging, and PDF-render validation. These are **engineering corrections**, not independent evidence for the scientific claim.
+The build log records **88 batches times 16 sequences times 288 positions**, or roughly **405,504 token positions**, per epoch. An epoch took about **751 seconds**, giving a descriptive throughput of approximately **540 token positions per second**.
 
-## 7. Takeaways and reproducibility blockers
+My initial estimate for a fuller 512-position, 12-epoch run was around nine hours. The reduced cohort and dynamic padding made the pilot more feasible, but also made it less comparable to the published upstream training protocol.
 
-- Write a test that checks quartile orientation and denominator size before computing false-assurance rates.
-- Validate the exposure metric separately from top-k and greedy decoding success.
-- For monotonicity claims, publish actual tier means and within-tier bootstrap uncertainty.
-- Freeze the final analysis plan *before* confirmatory runs; date and disclose post-hoc changes.
-- Release de-identified/synthetic per-sequence scalar scores, train/validation/test split identifiers, exact random seeds, and package lockfile before asserting independent replication.
-- Add tests for insertion-position drift, identical checkpoints, tokenizer shapes, and candidate pool bounds.
+The main run completed **two epochs** before an out-of-memory kill during an attempted third. Simultaneous compilation and scoring pushed the 3 GiB machine past its limit. I also found leftover `pdflatex` processes taking CPU time when the scorer appeared frozen.
 
-**Not recreated here:** the original live environment, the original full raw log, original execution scripts, per-canary observations, model weights, or full 5×5 results. Their absence is documented rather than filled in by synthetic data.
+After those failures, I stopped treating concurrent heavy tasks as safe. I ran the scoring after training and relied on saved checkpoints instead of assuming a process would survive.
+
+Both early-stopping methods selected **epoch one**. I originally considered that a sensitivity comparison, but identical checkpoints cannot tell me what different stopping criteria would do if they selected different epochs. I corrected that interpretation.
+
+## The screening-rule error I had to disclose
+
+This was the most important analysis correction.
+
+The first decision code required **both** perplexity and candidate extraction to increase monotonically with repetition. My reported perplexity means were **0.008, 0.012, 0.016 and 0.012**, so that condition was false. An automated verdict then contradicted the observed weak correlation, `rho = 0.100`, by presenting the disagreement hypothesis as unsupported.
+
+I changed the screening logic to assess weak correlation alongside the monotonic extraction response, while describing the non-monotonic perplexity result separately. That was a **revision during analysis**, not an untouched preregistered rule. I will not erase that history or pretend that a heuristic threshold of `|rho| < 0.8` is a statistical proof of independence.
+
+## The writing and LaTeX build was not smooth either
+
+I ran into missing pandoc macros such as `\tightlist` and `\real{}`, table column mismatches, stale BibTeX files, duplicated section numbers, incorrect heading levels, bad math delimiters, misplaced table alignment commands, escaped backslashes corrupted by JavaScript strings, and a figure omitted during float splitting.
+
+I fixed those by testing converted sections separately, normalizing headings, cleaning auxiliary files, handling TeX escaping explicitly and inspecting rendered pages. I also found that my packaging step could create nested duplicate folders unless the output directory was cleaned first.
+
+A clean PDF build confirms that a document compiled. It does not independently validate a single biological or statistical claim.
+
+## What I took away
+
+I now treat semantic scoring checks as seriously as unit tests. I want every rank threshold to be smaller than its candidate pool, every numerator and denominator to be inspectable, and every early-stopping comparison to identify actual distinct checkpoints.
+
+Before my next confirmatory run, I plan to freeze the decision rules, preserve the complete command and environment record, and release synthetic-only per-sequence scores with split identifiers and hashes. I still need to recover the original runtime artifacts, so I cannot claim that this documentation alone reproduces the neural-network training.
+
+I indexed the individual errors in [my full 33-incident catalogue](10-full-failure-catalogue.md). I have not included fabricated raw data to fill any gap.
