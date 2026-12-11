@@ -1,0 +1,21 @@
+# Manuscript PDFs are intentionally excluded from this documentation repository
+*.pdf
+*.PDF
+# Local generated artifacts and private research scratch
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+*.pyc
+*.log
+.DS_Store
+# Do not commit personal or clinical genomic records
+*.vcf
+*.vcf.gz
+*.bam
+*.cram
+*.fastq
+*.fastq.gz
+*.fasta
+*.fa
+*.fq
