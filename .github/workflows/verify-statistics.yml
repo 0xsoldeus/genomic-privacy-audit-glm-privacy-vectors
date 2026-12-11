@@ -1,0 +1,22 @@
+name: Verify documented statistical arithmetic
+
+on:
+  push:
+    paths:
+      - 'scripts/check_statistics.py'
+      - '.github/workflows/verify-statistics.yml'
+  pull_request:
+    paths:
+      - 'scripts/check_statistics.py'
+      - '.github/workflows/verify-statistics.yml'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check reported aggregates and conditional baseline
+        run: python3 scripts/check_statistics.py
