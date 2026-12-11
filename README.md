@@ -1,74 +1,92 @@
-# Genomic Privacy Audit: Do GLM Privacy Vectors Agree?
+# Do Genomic Privacy Audits Agree?
 
-**Research and reproducibility documentation** · **Author:** Swarnava Mazumder, Independent Researcher · **Recorded:** 11 December 2026
+**My research notes on cross-vector disagreement in genomic language models**
 
-> **Research status: exploratory CPU pilot, not a completed five-model study.** This repository documents a reported pilot using synthetic DNA and one SimpleDNALM checkpoint, the audit definitions, verified arithmetic, engineering difficulties, and an explicitly prospective validation plan. The exploratory pilot manuscript is published as a PDF alongside its LaTeX source; the full 5×5 matrix remains **unexecuted**.
+Swarnava Mazumder | Independent Researcher | December 2026
 
-## The actual problem
+[Read my manuscript (PDF)](paper/manuscript.pdf) | [LaTeX source](paper/manuscript.tex) | [My calculations](docs/02-mathematics.md) | [What went wrong during the build](docs/04-engineering-postmortem.md)
 
-Genomic language models (GLMs) can memorize sequences from their fine-tuning data. A privacy evaluation may use perplexity, canary extraction, or membership inference. A single summary score—even the maximum across these tests—does **not** tell us whether the *same sequences* are classified as risky by different measurements. A researcher could overlook a sequence vulnerable according to one audit while relying on a different audit as reassurance.
+## Why I started this
 
-The question investigated here is: **when one privacy signal says “low risk,” how frequently does another signal place that same sequence in its highest-risk quartile?** This is a diagnostic disagreement question, **not** proof of real-world clinical compromise or an established privacy guarantee.
+I kept coming back to a question I couldn't answer from a model's overall privacy score: **are the different attacks finding the same vulnerable DNA sequences?**
 
-## What we actually did
+A genomic language model can look relatively safe under a loss-based test and still rank a particular training sequence highly in a candidate-extraction test. Taking the maximum of several model-level scores is useful for raising an alarm, but it doesn't tell me whether the individual sequences behind those alarms are the same.
 
-We documented a *directed quartile-disagreement* statistic and applied it to reported per-sequence scores from a small pilot adapted from Nemecek et al.'s [GLM-Memorization](https://github.com/ANCP2021/GLM-Memorization) implementation. We compared three score families: perplexity (ppl), candidate extraction (ext), and a reported membership-inference-related score (mia).
+That distinction matters to me because genomic information is persistent and can reveal something about relatives as well as individuals. I wanted to examine the disagreement itself, not just compare three numbers at the end of an experiment.
 
-**Reported pilot:** one SimpleDNALM (~12.9M parameters), seed 42; 500 synthetic training sequences, 200 test sequences, 100 validation sequences, and 100 unique 64-nt canaries (25 per repetition tier 1×/5×/10×/20×). Only two training epochs completed; both checkpoint selection protocols chose epoch 1. The upstream full model/dataset matrix has **not** been executed.
+I built this study on the published work and open-source implementation of [Nemecek et al.](https://github.com/ANCP2021/GLM-Memorization). I did **not** develop their model architectures or the original privacy attacks. My extension focuses on comparing matched sequences across audit scores, defining a directed disagreement measurement, and recording where my interpretation could fail.
 
-| Pilot measurement | Reported value |
+## The question I tested
+
+Suppose I call a sequence low risk under one audit. What fraction of those same sequences would another audit place in its highest-risk quartile?
+
+I describe that as a **directed false-assurance rate (FAR)**, although the name needs a qualification: I am measuring disagreement between *relative risk rankings*, not a clinically validated probability of actual genetic disclosure.
+
+For a low-risk quartile under score `u` and a high-risk quartile under score `v`, I use:
+
+```text
+F(u -> v) = |low_quartile(u) intersect high_quartile(v)| / |low_quartile(u)|
+```
+
+The order matters. In my reported pilot, perplexity to extraction is 3/25 = **0.12**, while extraction to perplexity is 6/25 = **0.24**.
+
+I also worked through the baseline that is easy to misread. For independent random rankings, the expected *conditional* rate is **0.25**. The **0.0625** figure is the joint probability, not the conditional rate. This is ordinary conditional probability applied to my measurement, not a new theorem.
+
+## What I have evidence for
+
+I have a reported pilot on a **12.9-million-parameter SimpleDNALM**, using one synthetic DNA dataset, one random seed (42), and 100 distinct canaries inserted at four repetition levels. I worked from the pilot output and engineering log produced during the research workflow. I have not yet independently recovered and rerun its per-sequence data or model checkpoints.
+
+| Measurement | Reported pilot result |
 |---|---:|
-| Spearman ρ: ppl vs ext | 0.100 (reported 95% bootstrap CI [−0.098, 0.287]; permutation p = 0.3202 for a zero-correlation null) |
-| Spearman ρ: ppl vs mia | 0.975 |
-| Spearman ρ: ext vs mia | 0.154 |
-| Directed quartile disagreement: ppl → ext | 3/25 = 0.12 |
-| Directed quartile disagreement: ext → ppl | 6/25 = 0.24 |
-| Reported MIA AUC | 0.814 (attack implementation not independently revalidated here) |
-| Top-5-of-50 candidate-ranking success | 0.23 |
-| Greedy exact-match extraction | 0.00 |
+| Spearman correlation: perplexity vs candidate extraction | 0.100 |
+| Reported 95% interval for that correlation | [-0.098, 0.287] |
+| Perplexity vs membership-related score | 0.975 |
+| Candidate extraction vs membership-related score | 0.154 |
+| Perplexity to extraction, directed FAR | 0.12 |
+| Extraction to perplexity, directed FAR | 0.24 |
+| Reported membership AUC | 0.814 |
+| Candidate ranking, top 5 of 50 | 0.23 |
+| Greedy exact sequence reconstruction | 0.00 |
 
-Source: supplied `PILOT_REPORT.md` and `BUILD_LOG.md`. These summary metrics are transcribed, **not independently re-created from raw score vectors**. No raw per-sequence data or trained checkpoints are included here.
+The candidate-ranking result is **not** the same as extracting a DNA sequence verbatim. The membership result is also not yet an independently verified full LiRA replication.
 
-## The important mathematical distinction
+I originally planned a five-model, five-dataset comparison. **I have not run that full matrix.** The pilot completed two training epochs, and the scored checkpoints both refer to epoch one. I am keeping those constraints visible because they affect how much I can conclude.
 
-For vectors `u` and `v`, define `L_u` as the bottom quartile under u and `H_v` as the top quartile under v:
+## What I learned
 
-`F(u→v) = |L_u ∩ H_v| / |L_u|`.
+The strongest pattern in this pilot is that perplexity and the membership-related score track each other closely, while candidate-extraction rankings track them much less closely. I think that is worth investigating across other architectures, but I do **not** think one small experiment proves these are universally separate attack mechanisms.
 
-Under **independent random ranks**, its expected value is **0.25**; the *joint* probability of the two quartile events is **0.0625**. Neither figure is a newly discovered probability theorem. A rate of 0.24 is close to the 0.25 random-rank benchmark; it **does not prove independence**. Detailed derivations and uncertainty are in [docs/02-mathematics.md](docs/02-mathematics.md).
+The 24% directed rate is close to the 25% independence benchmark. I cannot call that proof of independence. I can say it gives me a concrete way to ask where one audit's low-risk ranking conflicts with another audit's high-risk ranking.
 
-## Read the pilot manuscript
+I also learned how easily the experiment itself can mislead me. The build encountered dependency conflicts, memory exhaustion, a faulty top-k success condition, a changed screening rule, and two supposed early-stopping comparisons that actually selected the same checkpoint. I kept the failure record because it is part of the research, not an embarrassment to erase.
 
-- **[Manuscript (PDF)](paper/manuscript.pdf)** — a seven-page-style exploratory pilot paper, with measured results explicitly distinguished from future experiments.
-- **[Editable LaTeX manuscript](paper/manuscript.tex)** — source of the version built by GitHub Actions.
-- **[Manuscript build workflow](.github/workflows/build-manuscript.yml)** — repeatable compilation, typo and placeholder checks.
+## Read the work
 
-The paper is intended as a documented exploratory preprint, **not** as a completed five-architecture experiment, a certified clinical-privacy assessment, or an independently reproduced study.
+| File | What I put there |
+|---|---|
+| [The problem](docs/01-problem-and-motivation.md) | My motivation, research questions, and what I actually answered |
+| [Calculations](docs/02-mathematics.md) | Quartile formula, 25% baseline, uncertainty, and rank statistics |
+| [Pilot measurements](docs/03-pilot-and-measurements.md) | Configuration, reported observations, extraction semantics, and caveats |
+| [Engineering notes](docs/04-engineering-postmortem.md) | My account of the build, crashes, debugging, and interpretation mistakes |
+| [Originality and credit](docs/05-novelty-and-attribution.md) | What I contributed and what I borrowed |
+| [What I would test next](docs/06-validation-roadmap.md) | The experiments needed before stronger claims |
+| [Reproducibility](docs/07-reproducibility.md) | What I can recalculate and what evidence I still need |
+| [References](docs/08-references.md) | The papers I relied on |
+| [Public release and priority](docs/09-public-claim-and-priority.md) | What my Git history records and what it does not |
+| [33 build failures](docs/10-full-failure-catalogue.md) | My indexed troubleshooting record |
+| [Arithmetic checker](scripts/check_statistics.py) | A small, dependency-free check of the reported aggregate math |
+| [Manuscript](paper/manuscript.pdf) | My exploratory pilot paper, with source in [LaTeX](paper/manuscript.tex) |
 
-## Start here
+## Where I am taking this
 
-- [01 — Problem, motivation and scope](docs/01-problem-and-motivation.md)
-- [02 — Equations, baselines, and uncertainty](docs/02-mathematics.md)
-- [03 — Pilot setup and measurement ledger](docs/03-pilot-and-measurements.md)
-- [04 — Engineering build and failure postmortem](docs/04-engineering-postmortem.md)
-- [05 — Attribution, novelty and claims audit](docs/05-novelty-and-attribution.md)
-- [06 — Limitations and next experiments](docs/06-validation-roadmap.md)
-- [07 — Reproducibility and provenance](docs/07-reproducibility.md)
-- [08 — References and source links](docs/08-references.md)
-- [09 — Public disclosure, priority, and claims](docs/09-public-claim-and-priority.md)
-- [10 — Full catalogue of all 33 build failures](docs/10-full-failure-catalogue.md)
-- [Statistical calculator (Python standard library)](scripts/check_statistics.py)
+My next step is to retrieve the exact 100-row score table and checkpoints, recompute the results, fix the canary bookkeeping in a regression test, and repeat the experiment with more seeds. Only after that would I expand to different genomic models and biologically structured datasets.
 
-## What this project does **not** claim
+I am publishing the paper and notes now so the question, calculations, limitations, and development history can be examined together. A Git commit records what I published, but I don't confuse that with establishing exclusive priority over a mathematical idea or peer-reviewed proof.
 
-No invention of Spearman's rho, Kendall's tau, conditional probability, exact permutation testing, Wilson intervals, or canary attacks. No proof that ppl and mia are universally redundant. No claim that 0.975 correlation reflects two fundamentally identical phenomena; related computations may share a loss primitive. No measured privacy leakage of a real person; no five-model statistical conclusion; and no verified priority claim over all published literature.
+I use synthetic research sequences in this pilot. I have not demonstrated leakage of identifiable patient data, and I do not include private genomic records here.
 
-**Credit:** Core models and original attack implementation belong to Nemecek et al.; exposure/canary concepts to Carlini et al. The added framing, directed comparison, reporting structure, and pilot documentation are the contributions being documented. See [attribution](docs/05-novelty-and-attribution.md).
+## Credit
 
-## Publication and priority
+My starting point is **Nemecek, Li, Jiang, Vaidya, and Ayday (2026)** and their [GLM-Memorization implementation](https://github.com/ANCP2021/GLM-Memorization). Canary exposure and membership-inference methods also build on established work by **Carlini and collaborators**. I credit those foundations while documenting the question and cross-vector analysis I pursued.
 
-Git commits provide a public, dated record of **when these files were committed**, but they do not by themselves establish invention priority, ownership of statistical facts, or peer-reviewed novelty. Check independent literature and publish an appropriately qualified preprint if seeking formal public disclosure. Avoid including private genomic data.
-
-## Scope and safety
-
-Synthetic/public research data only. This is a defensive evaluation and educational documentation project. The pilot manuscript PDF and its LaTeX source are included in `paper/`. Clinical and individual genomic data remain excluded.
+[See my detailed source and attribution notes](docs/05-novelty-and-attribution.md).
