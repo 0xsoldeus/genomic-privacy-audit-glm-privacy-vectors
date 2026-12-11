@@ -1,61 +1,58 @@
-# Validation plan: from pilot to defensible comparative study
+# What I need to test next
 
-This page separates **completed reported observations** from **planned tests**. It is not a claim that the latter were executed.
+I have one reported synthetic pilot. I do not yet have a completed comparison across five architectures or an independently reproduced set of raw canary scores. This is my plan to get from preliminary measurements to a defensible larger study.
 
-## A. Critical first gate: acquire and inspect actual pilot evidence
+## First, I need the original evidence
 
-1. Obtain original `run_pilot.py`, `score_checkpoints.py`, `args.json`, saved checkpoints or immutable hashes, data split IDs, `history.json`, and the 100-row per-canary score table. The supplied archive contains manuscript/figures, not those files.
-2. Check cardinalities: exactly 100 canaries, 25 per repetition tier, correct 1×/5×/10×/20× insertion counts, unique split IDs, and no cross-split leakage.
-3. Recompute all score ranks, all six directed quartile cells, and the Spearman, Pearson and Kendall summaries from raw scores; record ties and score sign conventions.
-4. Verify the purported MIA implementation. Distinguish score-derived pseudo-membership proxies from full reference/shadow-model likelihood-ratio attacks.
-5. Confirm candidate-ranking semantics: 50 synthetic candidates, top-5 metric, and zero greedy exact matches.
-6. Make pilot calculation tests a CI gate and publish sanitized numerical summaries or synthetic-only scores.
+1. I need the original `run_pilot.py`, `score_checkpoints.py`, `args.json`, checkpoint hashes or weights, split IDs, training history, and a 100-row per-canary score table. I do not have those artifacts in this repository.
+2. I will check that the canaries are unique, with exactly 25 in each 1x, 5x, 10x, and 20x tier, and that training, validation, and test splits do not leak across one another.
+3. I will recompute all ranks, pairwise correlations, and six directed quartile intersections using a declared score direction and a stated tie policy.
+4. I will inspect the membership attack implementation before claiming a full reference-model LiRA reproduction.
+5. I will verify that my 23% candidate-ranking success means top-five within 50 candidates, not actual greedy exact-match extraction.
+6. I will put the raw-derived arithmetic tests in CI once I have the data.
 
-## B. Redesign the hypothesis test
+## Then, I will freeze the analysis
 
-**Primary estimand:** within-model distribution of directed bottom-quartile/top-quartile overlaps across sequence-level risk metrics. Define what counts as an observation (distinct canary rather than repeated insertion). Fix threshold, sample size, tie handling, direction, statistic and bootstrap unit.
+My primary sequence-level quantity is the fraction of the bottom quartile under one score that lands in the top quartile under another. I will define a unique canary as the observation, rather than counting each inserted copy as independent.
 
-**Null 1, mathematical benchmark:** independence of rank assignments leads to mean conditional overlap 0.25, not 0.05. For n=100 with two sets of size 25, intersection count has hypergeometric distribution `K ~ Hypergeometric(N=100, K=25, n=25)` under independent random permutation of one ranking. Permutation across unique canaries should preserve quartile sizes.
+I will use two separate benchmarks:
 
-**Null 2, operational target:** “low risk under u must almost never be high risk under v” might use 0.05 as a *pre-declared tolerance*, but it is a policy criterion; tests against this rate cannot establish statistical independence.
+- **Random-rank benchmark:** for 100 sequences with fixed quartiles of 25, the intersection count follows `K ~ Hypergeometric(100, 25, 25)`, with expected FAR 0.25.
+- **Operational tolerance:** I may separately choose 0.05 as the maximum disagreement I would tolerate under a proposed auditing policy. That is a design threshold, not the independence null.
 
-**Multiplicity:** for three vectors there are six directed FAR comparisons, and three pairwise correlations; if a fourth vector is validated there are twelve and six respectively. State families and correction (e.g. BH) before confirmatory runs.
+I will publish the rank-tie convention, quartile algorithm, sample sizes, hypothesis, bootstrap unit, and multiple-comparison family before the confirmatory runs. Three scores give six directed comparisons and three unordered correlations. If I add a fourth validated vector, that becomes twelve directed comparisons and six unordered correlations. I will decide how to control multiplicity before looking at final outcomes.
 
-**Ties:** define deterministic or randomized tie-breaking, or a quantile algorithm supporting ties. Report sensitivity.
+## I need stronger training comparisons
 
-## C. Address the dependence in training and samples
+I plan to run at least three genuinely independent seeds, reserve a validation-only checkpoint selection split, and keep test data untouched until final evaluation. I also need a longer and more comparable training schedule because my pilot used a learning rate of 0.001 versus approximately 0.00002 in the upstream protocol.
 
-- Run at least three fresh seeds; publish per-seed effects and an across-seed uncertainty summary.
-- Maintain a wholly independent validation split for checkpoint selection; keep the test data untouched until analysis.
-- Run a longer schedule with published-like learning rate; the old pilot used 0.001 versus the reference ~0.00002, greatly limiting comparability.
-- Train additional models on multiple datasets; **model × dataset observations are not independent clones**, so stratified resampling or hierarchical models should respect shared models/datasets.
-- Independently validate any newly proposed rare-variant completion metric against base-model conservation and allele-frequency controls.
-- Require an architecture-appropriate extraction definition. Causal prefix completion and masked-language pseudo-extraction are not trivially comparable.
+I will not treat several datasets evaluated on the same five architectures as independent new architectures. If I combine dataset-level estimates, my inferential method must reflect repeated measures. More bootstrap samples cannot create more independent models.
 
-## D. Experimental matrix (planned, not complete)
+I also need to check whether a new variant-completion probe measures memorization rather than simply exploiting biological conservation or population allele frequencies.
+
+## The wider comparison I originally planned
 
 | Model | Synthetic | E. coli | Yeast | GUE | Human regulatory |
 |---|---|---|---|---|---|
-| SimpleDNALM | pilot only | planned | planned | planned | constrained by context |
-| DNABERT-2 | planned | planned | planned | planned | truncated-only candidate |
-| HyenaDNA | planned | planned | planned | planned | planned after feasibility |
-| Evo (LoRA) | planned | planned | planned | planned | compute gate |
-| GENA-LM | planned | planned | planned | planned | primary extension, compute gate |
+| SimpleDNALM | Pilot reported | Planned | Planned | Planned | Context-limited |
+| DNABERT-2 | Planned | Planned | Planned | Planned | Feasibility check |
+| HyenaDNA | Planned | Planned | Planned | Planned | Feasibility check |
+| Evo with LoRA | Planned | Planned | Planned | Planned | Compute-dependent |
+| GENA-LM | Planned | Planned | Planned | Planned | Main proposed extension |
 
-The original planning brief described **5 × 5 × 3 seeds**, but the matrix may require scientifically justified exclusions. Do not assert that all 25 cells can produce comparable four-vector scores.
+I have not executed these 25 combinations. Some may need to be excluded or evaluated with architecture-specific diagnostics because causal prefix decoding and bidirectional masked-token reconstruction are not directly the same test.
 
-## E. Decision tree without p-hacking
+## What I will do if my hypothesis fails
 
-1. **If raw metrics cannot be independently recovered:** preserve the repository as a documented **reported** pilot, not a verified benchmark.
-2. **If the reported weak ppl–extraction correlation replicates:** test additional seeds, datasets and architectures; do not equate failure to reject zero correlation with established independence.
-3. **If the correlation disappears or reverses under faithful training:** document the negative replication.
-4. **If the fourth vector collapses to a conservation proxy:** move it to exploratory negative-control status.
-5. **If causal extraction and MLM pseudo-extraction are incomparable:** report architecture-specific diagnostics rather than a misleading pooled score.
-6. **If the multi-model conclusion is null:** publish conditions of concordance only if a well-powered, correctly controlled analysis supports them.
+I do not want to build a paper that can only succeed if the result goes in one direction.
 
-## F. Release policy and milestones
+- If I cannot recover the raw scores, I will keep this as a documented *reported pilot*, not a verified benchmark.
+- If the weak perplexity/extraction relationship reproduces, I will test it on more seeds and architectures before treating it as general.
+- If it disappears with better training, I will report the negative result.
+- If variant completion mostly reflects conserved motifs, I will move it to a control instead of presenting it as a privacy attack.
+- If the metrics cannot be defined comparably across architectures, I will report architecture-specific results instead of forcing a pooled number.
+- If the larger study finds agreement rather than disagreement, I will report the conditions under which agreement holds.
 
-- Release synthetic-only numerical score tables and code plus checksums before stronger originality or effect-size claims.
-- Publish statistical decision rules before confirmatory data collection, with deviations logged.
-- Report computation, carbon/cost estimates, and failures rather than hiding missing cells.
-- Seek independent replication, scholarly review, and proper repository licensing. Do not add the manuscript PDF against the project owner's explicit request.
+## How I want to release the next stage
+
+I intend to release synthetic-only raw scores, code, hashes, and enough execution information for someone else to recompute the findings. I will disclose departures from my analysis plan, record compute constraints and failed attempts, and seek independent replication before making stronger claims. My exploratory pilot manuscript is already in [paper/manuscript.pdf](../paper/manuscript.pdf).
