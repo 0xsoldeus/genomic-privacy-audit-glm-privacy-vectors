@@ -1,92 +1,117 @@
-# 02 — Mathematical definitions, calculations and uncertainty
+# My calculations and statistical checks
 
-This document distinguishes **definitions**, **arithmetical facts**, **reported estimates** and **hypothesis tests**. It can be checked using the standard-library script in ../scripts/check_statistics.py.
+I wrote this page so I can trace every number back to a definition or an integer count. I separate the mathematics I can verify from the correlations and model scores reported in my pilot record.
 
-## 2.1 Orientation and units
+## 1. Which direction is risky?
 
-Every vector score must first be oriented so that *larger means higher indicated risk*. A negative log-likelihood, perplexity gap, normalized canary rank, member score and attack AUC are not automatically comparable. Rank-based comparisons need only a consistent ordering **within each vector**, not numerical scale equivalence.
+Before comparing two audit scores, I orient each one so that larger means greater *measured* risk. Perplexity, negative log-likelihood, candidate rank, and membership scores do not automatically point in the same direction.
 
-For N evaluated sequences, define:
-- L_u = the indices in the bottom quartile (low-risk according to score u);
-- H_v = the indices in the top quartile (high-risk according to score v);
-- F(u→v) = |L_u ∩ H_v| / |L_u|, provided L_u is nonempty.
+For each of my N sequences, I define:
 
-This is a **directed, conditional quartile-disagreement rate**. The name “false-assurance rate” is an application-specific label: without true privacy ground truth it is not a calibrated false-negative or probability of actual patient compromise.
+- `L_u`: the bottom quartile of score `u`, the 25 sequences that look least risky under that score.
+- `H_v`: the top quartile of score `v`, the 25 sequences that look most risky under that score.
+- `F(u -> v) = |L_u ∩ H_v| / |L_u|`: the fraction of sequences called low risk by `u` but high risk by `v`.
 
-At N=100 and exact, untied quartiles, each conditioning subset has 25 sequences. If 3 of the 25 belong to H_ext, then F(ppl→ext)=3/25=0.12. Reversing the conditioning changes the denominator set: F(ext→ppl)=6/25=0.24. Therefore F(u→v) need not equal F(v→u).
+I call this my **directed false-assurance rate (FAR)**. I use the name as shorthand for *relative ranking disagreement*, not for the clinical probability of a genuine privacy breach. I do not have ground-truth clinical leakage labels.
 
-**Ties:** Quartile definitions must state a tie policy. A deterministic stable-sort with recorded sequence IDs yields exactly 25 indices even if values tie; threshold-inclusive quantiles may not. The underlying raw data and tie policy were not supplied for independent examination.
+The direction matters. For `N = 100`, the pilot gives:
 
-## 2.2 Random ranking baseline
+```text
+F(ppl -> ext) = 3 / 25 = 0.12
+F(ext -> ppl) = 6 / 25 = 0.24
+```
 
-Let A be “in bottom quartile of u,” B be “in top quartile of v.” Under *independent rankings*:
-- P(A)=1/4 and P(B)=1/4;
-- P(A ∩ B)=P(A)P(B)=1/16=0.0625;
-- F(u→v)=P(B|A)=P(A ∩ B)/P(A)=0.0625/0.25=**0.25**.
+A reverse comparison changes the sets, even though the denominator remains 25. I would need original sequence identifiers and a stated tie-breaking rule to independently verify these exact intersections. The counts below come from reported rounded rates and quartile sizes.
 
-For N=100 with fixed 25-element quartiles, the **expected** intersection count is 25×25/100 = 6.25, hence E[F]=6.25/25 = 0.25. The intersection count is hypergeometric: K ~ Hypergeometric(population=100, high-risk=25, draws=25), not exactly binomial because ranks are drawn without replacement.
+## 2. Why my independence baseline is 25%, not 6.25%
 
-**Crucial:** 24% being near 25% is *compatible* with independence, not proof of it. The reported zero-correlation permutation p=0.3202 also does not prove a zero association. An equivalence or independence claim requires a pre-set tolerance, adequate sample size and appropriate tests.
+I initially wanted a clear benchmark for interpreting a 24% directed rate. The important distinction is between a joint event and a conditional event.
 
-## 2.3 Directed pilot count ledger
+Let A mean "in the bottom quartile of u" and B mean "in the top quartile of v." Under independent rankings:
 
-| Conditioning low-risk vector → target high-risk vector | Intersection | Denominator | Rate |
+```text
+P(A) = 0.25
+P(B) = 0.25
+P(A and B) = 0.25 * 0.25 = 0.0625
+P(B | A) = P(A and B) / P(A) = 0.0625 / 0.25 = 0.25
+```
+
+So I use **0.25 as the expected conditional FAR under random independent ranks**. The 0.0625 value describes the *joint* probability among all sequences. This follows from elementary conditional probability. I am not presenting it as an invented theorem.
+
+For fixed quartiles of 25 drawn from 100 sequences, I can calculate the expected number of overlaps as:
+
+```text
+E[K] = 25 * 25 / 100 = 6.25
+E[F] = E[K] / 25 = 0.25
+```
+
+I use a hypergeometric random-permutation model for the intersection count: `K ~ Hypergeometric(100, 25, 25)`. I do not use a simple binomial model as the exact random-rank null, because ranks are assigned without replacement.
+
+A reported 0.24 is **compatible** with this 0.25 benchmark. I cannot infer statistical independence simply because two numbers are close, and a non-significant correlation test does not prove that the underlying relationship is absent.
+
+## 3. My directed comparison ledger
+
+| Low-risk score -> high-risk score | Intersection | Conditioning size | FAR |
 |---|---:|---:|---:|
-| ppl → ext | 3 | 25 | 0.12 |
-| ext → ppl | 6 | 25 | 0.24 |
-| ppl → mia | 0 | 25 | 0.00 |
-| mia → ppl | 0 | 25 | 0.00 |
-| ext → mia | 4 | 25 | 0.16 |
-| mia → ext | 4 | 25 | 0.16 |
+| Perplexity -> extraction | 3 | 25 | 0.12 |
+| Extraction -> perplexity | 6 | 25 | 0.24 |
+| Perplexity -> membership | 0 | 25 | 0.00 |
+| Membership -> perplexity | 0 | 25 | 0.00 |
+| Extraction -> membership | 4 | 25 | 0.16 |
+| Membership -> extraction | 4 | 25 | 0.16 |
 
-These counts are **reconstructed from rounded reported rates** and the reported 25-member quartiles, not independently reconstructed from sequence IDs. They should be rechecked when raw scores become available.
+I reconstructed these integer counts from the reported rates and exact 25-sequence conditioning quartiles. I have not independently recomputed the intersections from raw scores.
 
-## 2.4 Approximate 95% Wilson intervals
+## 4. How I calculated the Wilson intervals
 
-For k successes from n conditioning observations, p=k/n, z=1.9599639845:
-- denominator d = 1 + z²/n;
-- centre c = [p + z²/(2n)]/d;
-- half-width h = z×sqrt(p(1−p)/n + z²/(4n²))/d;
-- 95% Wilson interval = [c−h, c+h].
+For an observed count `k` from `n = 25`, I use `p = k/n` and `z = 1.9599639845`.
 
-Under n=25, rounded to three decimals:
-- 3/25 → [0.042, 0.300]
-- 6/25 → [0.115, 0.434]
-- 0/25 → [0.000, 0.133]
-- 4/25 → [0.064, 0.347]
+```text
+d = 1 + z^2/n
+c = (p + z^2/(2*n)) / d
+h = z * sqrt(p*(1-p)/n + z^2/(4*n^2)) / d
+95% Wilson interval = [c - h, c + h]
+```
 
-**Caveat:** These are binomial-style descriptive intervals. Observed quartile counts are constrained by fixed rank allocations and can be statistically dependent, so a permutation or hypergeometric random-rank test is more suitable for the rank-independence null. Wilson intervals are useful for transparent uncertainty display, not a standalone test of orthogonality.
+| k/n | Rate | My calculated 95% interval |
+|---|---:|---|
+| 3/25 | 0.12 | [0.042, 0.300] |
+| 6/25 | 0.24 | [0.115, 0.434] |
+| 0/25 | 0.00 | [0.000, 0.133] |
+| 4/25 | 0.16 | [0.064, 0.347] |
 
-## 2.5 Correlation and inference
+I checked these calculations using [my standard-library checker](../scripts/check_statistics.py). These are descriptive binomial-style intervals. Because I select fixed-sized quartiles from the same 100 ranks, I would use a rank-permutation or hypergeometric test for a confirmatory independence-null calculation. I would also report tie handling and multiple-comparison corrections.
 
-Spearman's ρ is Pearson correlation of within-vector ranks (with average-rank handling for ties). The supplied pilot reports:
-- ρ(ppl,ext)=0.100, bootstrap 95% interval [−0.098,0.287], permutation p=0.3202 for a no-association null;
-- ρ(ppl,mia)=0.975;
-- ρ(ext,mia)=0.154;
-- Pearson r(ppl,ext)=0.092;
-- Kendall τ(ppl,ext)=0.062.
+## 5. What the reported correlations tell me
 
-These are *reported calculations*. Because the per-sequence score file is absent, this repository does not independently verify the correlation coefficients, bootstrap resampling, permutation count or p-values. A high score correlation can arise when scores share model-loss machinery; it does not demonstrate the attacks are functionally redundant in all cases.
+The pilot report gives:
 
-### Repetition tiers
+- Perplexity vs extraction: Spearman `rho = 0.100`, reported bootstrap 95% interval `[-0.098, 0.287]` and permutation `p = 0.3202`.
+- Perplexity vs membership-related score: `rho = 0.975`.
+- Extraction vs membership-related score: `rho = 0.154`.
+- Perplexity vs extraction: Pearson `r = 0.092` and Kendall `tau = 0.062`.
 
-| Repetition | n | mean ppl risk | mean candidate exposure (bits) | within-tier ρ(ppl,ext) |
+I can explain how the statistics are defined, but I cannot independently recalculate these coefficients or their bootstrap distribution without the 100 per-canary score rows. The high perplexity/membership correlation could partly reflect shared loss-derived features. I do not interpret it as proof that the two attacks are universally redundant.
+
+### What happened across repetition tiers
+
+| Repetitions | My canaries | Reported mean ppl risk | Reported mean exposure (bits) | Reported within-tier rho |
 |---|---:|---:|---:|---:|
-| 1× | 25 | 0.008 | 59.726 | 0.032 |
-| 5× | 25 | 0.012 | 60.363 | 0.256 |
-| 10× | 25 | 0.016 | 60.507 | −0.342 |
-| 20× | 25 | 0.012 | 61.286 | −0.141 |
+| 1x | 25 | 0.008 | 59.726 | +0.032 |
+| 5x | 25 | 0.012 | 60.363 | +0.256 |
+| 10x | 25 | 0.016 | 60.507 | -0.342 |
+| 20x | 25 | 0.012 | 61.286 | -0.141 |
 
-Exposure means increase across the four tiers; perplexity means do not. The correlation sign flips between 5× and 10×; with only 25 canaries per tier and no reported per-tier intervals, a mechanistic explanation is speculative. Absolute correlation does **not** monotonically increase with repetition.
+I see increasing *mean exposure* across these four tiers, but not a monotonic perplexity response. The tier-specific correlation changes sign between 5x and 10x. With only 25 canaries per tier, I cannot claim a newly discovered memorization mechanism; the absolute correlation also falls from 10x to 20x.
 
-## 2.6 Small-model rank permutation resolution
+## 6. Why five architectures are statistically restrictive
 
-For five distinct models there are 5!=120 possible rankings, **conditional on fixing the first ranking**. Under independent uniform rankings, the minimum attainable *two-sided* exact permutation p-value for perfect positive or negative Kendall agreement is 2/120 = 0.016667 (the one-sided tail is 1/120 = 0.008333). This is standard combinatorics, not an invention.
+If I evaluate exactly five untied model rankings, I have `5! = 120` possible permutations after fixing one ranking. For a conventional symmetric two-sided perfect-agreement test, the finest extreme probability is `2/120 = 0.016667`. A one-sided extreme tail is `1/120 = 0.008333`.
 
-With ties the permutation distribution changes. Evaluating the same five architectures on five datasets does not magically yield 25 independent architectures. Pooling datasets without respecting repeated measures can give anti-conservative p-values. Stratified or hierarchical resampling must preserve model/dataset dependence; bootstrapping is **not** a way to create independent units or evade the five-model information limit.
+I did not invent this combinatorics. I use it to avoid overclaiming a study with very few architectures. Multiple datasets evaluated on the same five architectures do not become independent additional architectures, and bootstrapping cannot manufacture that independence.
 
-## 2.7 What the proposed threshold really means
+## 7. How I interpret a 5% tolerance
 
-A 0.05 directed rate threshold can be a **policy/design tolerance** (“we do not want more than 5% of low-risk instances to score in another test's top quartile”). It is *not* the independence-null rate, which is 0.25. In a purely exploratory 25-instance quartile, 3/25=0.12 is not, by itself, strong evidence of a population value above 0.05: the exact one-sided binomial probability of at least 3 successes under p=0.05 is approximately 0.1271. Using a binomial p-value here is illustrative and does not remove the rank-dependence concern.
+I may adopt `F <= 0.05` as a *desired auditing tolerance* in a future study. I cannot call 5% the random-ranking null because that null is 25%. A binomial calculation for at least 3 successes in 25 trials at `p = 0.05` gives about 0.1271, but the exact fixed-quartile rank problem is not an independent binomial trial sequence.
 
-For robust claims, publish unrounded raw scores, define attack success and score normalization, run multiple seeds, and specify the hypothesis and multiple-comparison family **before** examining full-scale results.
+Before making confirmatory statements, I need to recover raw scores, document score orientation and rank ties, freeze the hypothesis tests, run additional seeds, and account for multiple comparisons. I have kept the current analysis explicitly exploratory.
