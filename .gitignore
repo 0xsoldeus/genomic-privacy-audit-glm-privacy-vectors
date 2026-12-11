@@ -1,8 +1,8 @@
-# Generated and unrelated PDF files remain ignored; explicitly allow the public paper artifact
+# I ignore unrelated PDFs and keep my public manuscript tracked
 *.pdf
 *.PDF
 !paper/manuscript.pdf
-# Local generated artifacts and private research scratch
+# I exclude generated scratch files and local environments
 __pycache__/
 .pytest_cache/
 .venv/
@@ -10,7 +10,7 @@ venv/
 *.pyc
 *.log
 .DS_Store
-# Do not commit personal or clinical genomic records
+# I do not commit private or clinical genomic records
 *.vcf
 *.vcf.gz
 *.bam
