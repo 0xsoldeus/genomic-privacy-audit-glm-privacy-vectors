@@ -47,6 +47,8 @@ Under **independent random ranks**, its expected value is **0.25**; the *joint* 
 - [06 — Limitations and next experiments](docs/06-validation-roadmap.md)
 - [07 — Reproducibility and provenance](docs/07-reproducibility.md)
 - [08 — References and source links](docs/08-references.md)
+- [09 — Public disclosure, priority, and claims](docs/09-public-claim-and-priority.md)
+- [10 — Full catalogue of all 33 build failures](docs/10-full-failure-catalogue.md)
 - [Statistical calculator (Python standard library)](scripts/check_statistics.py)
 
 ## What this project does **not** claim
