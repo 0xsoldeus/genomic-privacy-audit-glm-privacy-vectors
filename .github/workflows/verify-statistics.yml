@@ -1,4 +1,4 @@
-name: Verify documented statistical arithmetic
+name: I verify my reported statistical arithmetic
 
 on:
   push:
@@ -18,5 +18,5 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - name: Check reported aggregates and conditional baseline
+      - name: I check reported aggregates and my conditional baseline
         run: python3 scripts/check_statistics.py
