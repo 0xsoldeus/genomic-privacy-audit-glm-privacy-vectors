@@ -1,6 +1,7 @@
-# Manuscript PDFs are intentionally excluded from this documentation repository
+# Generated and unrelated PDF files remain ignored; explicitly allow the public paper artifact
 *.pdf
 *.PDF
+!paper/manuscript.pdf
 # Local generated artifacts and private research scratch
 __pycache__/
 .pytest_cache/
