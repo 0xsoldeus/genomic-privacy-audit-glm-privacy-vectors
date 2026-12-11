@@ -9,6 +9,6 @@ Before opening a change:
 3. Cite upstream Nemecek et al. and the original authors of any borrowed attacks, code or models.
 4. For numeric revisions, include the integer numerator and denominator, rank direction, tie convention, confidence interval method, and the computation that produced the change.
 5. Keep confirmatory analyses separate from exploratory or post-hoc interpretations.
-6. Do not upload the manuscript PDF. The exclusion is deliberate and enforced by .gitignore for ordinary Git usage.
+6. Keep `paper/manuscript.tex` as the canonical source, and regenerate `paper/manuscript.pdf` through the manuscript workflow. Do not introduce unpublished results or additional manuscripts as if they were validated.
 
 Open an issue documenting errors, then submit a focused pull request where possible. Git history preserves revisions; do not rewrite it to conceal analysis changes.
