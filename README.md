@@ -2,7 +2,7 @@
 
 **Research and reproducibility documentation** · **Author:** Swarnava Mazumder, Independent Researcher · **Recorded:** 11 December 2026
 
-> **Research status: exploratory CPU pilot, not a completed five-model study.** This repository documents a reported pilot using synthetic DNA and one SimpleDNALM checkpoint, the audit definitions, verified arithmetic, engineering difficulties, and an explicitly prospective validation plan. The study manuscript PDF is intentionally **not included**.
+> **Research status: exploratory CPU pilot, not a completed five-model study.** This repository documents a reported pilot using synthetic DNA and one SimpleDNALM checkpoint, the audit definitions, verified arithmetic, engineering difficulties, and an explicitly prospective validation plan. The exploratory pilot manuscript is published as a PDF alongside its LaTeX source; the full 5×5 matrix remains **unexecuted**.
 
 ## The actual problem
 
@@ -37,6 +37,14 @@ For vectors `u` and `v`, define `L_u` as the bottom quartile under u and `H_v` a
 
 Under **independent random ranks**, its expected value is **0.25**; the *joint* probability of the two quartile events is **0.0625**. Neither figure is a newly discovered probability theorem. A rate of 0.24 is close to the 0.25 random-rank benchmark; it **does not prove independence**. Detailed derivations and uncertainty are in [docs/02-mathematics.md](docs/02-mathematics.md).
 
+## Read the pilot manuscript
+
+- **[Manuscript (PDF)](paper/manuscript.pdf)** — a seven-page-style exploratory pilot paper, with measured results explicitly distinguished from future experiments.
+- **[Editable LaTeX manuscript](paper/manuscript.tex)** — source of the version built by GitHub Actions.
+- **[Manuscript build workflow](.github/workflows/build-manuscript.yml)** — repeatable compilation, typo and placeholder checks.
+
+The paper is intended as a documented exploratory preprint, **not** as a completed five-architecture experiment, a certified clinical-privacy assessment, or an independently reproduced study.
+
 ## Start here
 
 - [01 — Problem, motivation and scope](docs/01-problem-and-motivation.md)
@@ -63,4 +71,4 @@ Git commits provide a public, dated record of **when these files were committed*
 
 ## Scope and safety
 
-Synthetic/public research data only. This is a defensive evaluation and educational documentation project. The manuscript PDF is intentionally excluded, as requested.
+Synthetic/public research data only. This is a defensive evaluation and educational documentation project. The pilot manuscript PDF and its LaTeX source are included in `paper/`. Clinical and individual genomic data remain excluded.
