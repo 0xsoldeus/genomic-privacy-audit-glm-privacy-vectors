@@ -1,14 +1,13 @@
-# Contributing and correction policy
+# How I handle corrections and contributions
 
-Contributions correcting statistical reasoning, equations, formatting, citations or provenance are welcome. This project is a documented **reported pilot**, not an independently verified complete implementation.
+I welcome corrections to the mathematics, citations, reported measurements, reproducibility instructions, and code. I want this to be a useful research record, not a polished-looking collection of unsupported claims.
 
-Before opening a change:
+If you spot a problem, please open an issue and explain what you checked. For numerical corrections, I ask that you include the original count and denominator, score orientation, tie handling, interval method, and a reproducible calculation. If a claim comes from an external paper or the upstream implementation, please cite it.
 
-1. State whether your proposed claim comes from the supplied project log, independently reproduced evidence, standard mathematics, or published literature.
-2. Do not add individual-identifiable genomic sequences, sensitive clinical material or unverifiable results.
-3. Cite upstream Nemecek et al. and the original authors of any borrowed attacks, code or models.
-4. For numeric revisions, include the integer numerator and denominator, rank direction, tie convention, confidence interval method, and the computation that produced the change.
-5. Keep confirmatory analyses separate from exploratory or post-hoc interpretations.
-6. Keep `paper/manuscript.tex` as the canonical source, and regenerate `paper/manuscript.pdf` through the manuscript workflow. Do not introduce unpublished results or additional manuscripts as if they were validated.
+I keep exploratory interpretations separate from confirmatory results. I have only a reported single-model synthetic pilot at this stage, and the public repository does not yet contain the raw per-canary scores or trained checkpoints.
 
-Open an issue documenting errors, then submit a focused pull request where possible. Git history preserves revisions; do not rewrite it to conceal analysis changes.
+I will not merge patient-identifying sequence data or fabricated results. I also want to preserve proper credit to Nemecek et al. for the underlying GLM implementation and to the earlier authors of the attack methods.
+
+I maintain the paper from [`paper/manuscript.tex`](paper/manuscript.tex). My GitHub Actions workflow recompiles [`paper/manuscript.pdf`](paper/manuscript.pdf) when the source changes. Please edit the source rather than manually replacing the compiled PDF.
+
+I prefer focused changes and a clear explanation of what was corrected. I keep the revision history visible so a later reader can see where the analysis changed.
