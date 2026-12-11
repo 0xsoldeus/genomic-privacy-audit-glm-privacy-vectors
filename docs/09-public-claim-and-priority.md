@@ -1,31 +1,35 @@
-# Public disclosure, author credit, and research priority
+# Why I made my research record public
 
-**Documentation author: Swarnava Mazumder — Independent Researcher.** This repository records his research framing and reported pilot observations. The upstream architecture, original published GLM evaluation framework and attack methods remain attributable to their respective researchers.
+**Swarnava Mazumder | Independent Researcher**
 
-## What a dated commit actually establishes
+I wanted a clear public record of the question I investigated, the reported pilot results, the equations, and the mistakes that shaped the work. I also wanted someone visiting the repository to see the manuscript rather than only an abstract description of it.
 
-A public commit can establish that specific repository content was visible by the commit time and associate it with a Git identity. Git commit metadata is not an independently verified scientific timestamp and can sometimes be backdated or altered through force pushes. Stronger disclosure evidence can come from an externally timestamped archival release (with a persistent identifier), a properly authored preprint, or a peer-reviewed publication.
+## What my GitHub history records
 
-Making files public **does not prevent someone from independently deriving the same conditional probability or publishing related findings**. A mathematical identity such as `P(B|A)=0.25` under independent quartile rankings is not privately ownable. Copyright covers original expression and some original code, not abstract facts or equations as such.
+When I commit a document, Git records a version of that file and its associated commit metadata. It can help other people trace what I published and when. I know that a Git timestamp alone does not establish scientific originality, cannot guarantee that an idea was first proposed by me, and does not substitute for independent verification or peer review.
 
-## Evidence-based claim ladder
+Publishing my application of conditional probability does not make the underlying mathematical identity privately mine. I distinguish the wording, documentation, and analysis I created from general mathematics and the original upstream model and attack code.
 
-| Statement | Supported now? |
+If I want a more formal public research record, I would prepare an externally archived release with a persistent identifier and submit an appropriately qualified preprint. I would retain the original raw logs, hashes, and source artifacts to support those claims.
+
+## What I can say today
+
+| Statement I might make | My current evidence |
 |---|---|
-| A synthetic single-model pilot report exists | Yes: supplied build/pilot logs document reported run |
-| Directed quartile overlap can be defined and calculated | Yes: elementary rank-set arithmetic |
-| The 25% random-rank expectation is mathematically correct | Yes: elementary conditional probability |
-| Reported ppl and extraction scores have weak rank correlation in this pilot | Reported, pending raw-score independent verification |
-| Ppl and MIA are universally redundant | No |
-| A 24% directed rate proves statistical independence | No |
-| A 5-model architecture-wide effect is observed | No: not yet executed |
-| The authorship establishes first-ever invention of directed audit disagreement | No: prior art not exhaustively established |
-| A novel human-genome or clinical privacy attack has been demonstrated | No |
+| I have a documented single-model synthetic pilot | Yes. I have a pilot report and build record describing that run. |
+| I defined and calculated a directed quartile overlap | Yes. I provide the formula and aggregate-count arithmetic. |
+| I derived the 25% independent-ranking benchmark | Yes, using standard conditional probability. |
+| I observed weak ppl/extraction rank correlation | Reported in the pilot, but I still need the raw per-canary scores for independent verification. |
+| I established that ppl and membership inference are always redundant | No. My pilot cannot support that claim. |
+| I proved 24% FAR means the attacks are independent | No. It is merely compatible with the 25% independence benchmark. |
+| I have completed the five-model comparison | No. That is future work. |
+| I was first to invent all directed audit disagreement measurements | I have not completed the literature search needed to establish that. |
+| I demonstrated a real patient's genome was leaked | No. I only have synthetic pilot measurements. |
 
-## Suggested project announcement
+## How I describe this work publicly
 
-> I have published the research documentation for an exploratory genomic language-model privacy-auditing pilot. It formalizes a directed quartile-disagreement calculation for comparing sequence-level risk rankings, explains the 25% random-ranking baseline, records preliminary score disagreements on synthetic DNA, and transparently documents compute, engineering and methodological limitations. The implementation and foundational attack models are credited to their original authors. The full comparative experiment remains future work.
+> I have published my exploratory study of privacy-audit disagreement in genomic language models. I compared reported per-sequence risk rankings on synthetic DNA, applied a directed quartile overlap, calculated the 25% random-ranking benchmark, and documented the limits of my pilot. I built on established GLM and privacy-attack research, and I still need to reproduce the raw measurements before expanding the study.
 
-## Recommended next steps
+## What I intend to do next
 
-Archive a versioned release with a permanent identifier if appropriate, retain logs and hashes of the original files, and publish a correctly qualified preprint through a suitable channel when ready. If seeking legal intellectual-property protection, obtain qualified legal advice before relying on public GitHub commits as an ownership mechanism. Do not disguise unsupported priority claims as established facts.
+I want an archived, versioned release that contains accurate checksums and a manuscript with limitations stated clearly. I plan to recover the original scores and checkpoints, run additional seeds, and invite independent scrutiny. I will not treat a Git commit as exclusive ownership of a probability formula, and I will keep private genomic records out of the public repository.
