@@ -60,7 +60,7 @@ def main():
     print(f"Two-sided extreme permutation floor (two opposite extreme ranks): {2/factorial(5):.6f}")
     # Stable, assumption-explicit checks.
     assert abs(sum(hypergeom_pmf(k) for k in range(Q+1)) - 1) < 1e-12
-    assert wilson_interval(0) == (0.0, wilson_interval(0)[1])
+    assert abs(wilson_interval(0)[0]) < 1e-12  # floating-point lower bound ≈ 0
     assert abs(wilson_interval(0)[1] - .1332) < .001
     assert abs(REPORTED[("ext", "ppl")] / Q - .24) < 1e-12
     print("\nAggregate arithmetic checks PASSED (not an independent pilot replication).")
