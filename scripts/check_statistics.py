@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Verify aggregate arithmetic only. This is NOT independent model replication.
+"""I verify aggregate arithmetic only, not independent model replication.
 
-Uses reported counts from a previously supplied synthetic SimpleDNALM pilot.
-No model weights, genomic sequences or raw per-canary vectors are required.
+I use reported counts from my synthetic SimpleDNALM pilot.
+I do not load model weights, genomic sequences, or raw per-canary vectors.
 """
 from math import comb, factorial, sqrt
 
@@ -20,7 +20,7 @@ REPORTED = {
 
 
 def wilson_interval(k, n=Q, z=Z):
-    """Two-sided Wilson score interval (normal approximation)."""
+    """I calculate a two-sided Wilson score interval (normal approximation)."""
     if not (0 <= k <= n and n > 0):
         raise ValueError("Invalid success count or denominator")
     p = k / n
@@ -31,7 +31,7 @@ def wilson_interval(k, n=Q, z=Z):
 
 
 def hypergeom_pmf(overlap, total=N, low_size=Q, high_size=Q):
-    """Exact count distribution when two fixed-sized sets are randomized."""
+    """I calculate the exact random-set intersection distribution."""
     if not (0 <= overlap <= min(low_size, high_size)):
         return 0.0
     if high_size - overlap > total - low_size:
@@ -41,12 +41,12 @@ def hypergeom_pmf(overlap, total=N, low_size=Q, high_size=Q):
 
 
 def binomial_upper_tail(k, n=Q, p=0.05):
-    """Policy-threshold check; not the random-ranking independence test."""
+    """I check a policy threshold, not the random-rank independence null."""
     return sum(comb(n, j) * p**j * (1-p)**(n-j) for j in range(k, n+1))
 
 
 def main():
-    print("Reported aggregate quartile-disagreement results, not reproduced training")
+    print("I check reported aggregate quartile disagreement, not model training.")
     print("u -> v                  count    rate       Wilson 95% CI     tail vs p=.05")
     for pair, k in REPORTED.items():
         lo, hi = wilson_interval(k)
@@ -63,7 +63,7 @@ def main():
     assert abs(wilson_interval(0)[0]) < 1e-12  # floating-point lower bound ≈ 0
     assert abs(wilson_interval(0)[1] - .1332) < .001
     assert abs(REPORTED[("ext", "ppl")] / Q - .24) < 1e-12
-    print("\nAggregate arithmetic checks PASSED (not an independent pilot replication).")
+    print("\nMy aggregate arithmetic checks PASSED (not independent pilot replication).")
 
 
 if __name__ == "__main__":
