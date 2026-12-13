@@ -85,6 +85,12 @@ I am publishing the paper and notes now so the question, calculations, limitatio
 
 I use synthetic research sequences in this pilot. I have not demonstrated leakage of identifiable patient data, and I do not include private genomic records here.
 
+## Repository policies
+
+I welcome constructive corrections, but I also want the project's boundaries to be clear. I use [my Code of Conduct](CODE_OF_CONDUCT.md) for discussions, [my Security Policy](SECURITY.md) for responsible vulnerability reports, and [my contribution guidelines](CONTRIBUTING.md) for research corrections.
+
+My [MIT license](LICENSE) covers the original software and its accompanying software documentation. It does not relicense third-party code, published research by other authors, or the separate research manuscript. I explain that distinction in [my license scope notes](LICENSE_SCOPE.md).
+
 ## Credit
 
 My starting point is **Nemecek, Li, Jiang, Vaidya, and Ayday (2026)** and their [GLM-Memorization implementation](https://github.com/ANCP2021/GLM-Memorization). Canary exposure and membership-inference methods also build on established work by **Carlini and collaborators**. I credit those foundations while documenting the question and cross-vector analysis I pursued.
